@@ -1,0 +1,86 @@
+Class,Identifiers,Address,Type,Initial Value,Comment
+VAR,ctlp_SV,,INT,1300,set value
+VAR,ctlp_PV,,INT,20,positive value for control
+VAR,ctlp_PIDh_PB,,INT,,PID-PB
+VAR,ctlp_sampleHz,,INT,50,Sample Hz  1/s
+VAR,ctlp_PID_TI_reset,,INT,,reset PID-> I
+VAR,ctlp_PID_TI_integralValue,,INT,,
+VAR,ctlp_PID_TI_integralValueMAX,,INT,,
+VAR,ctlp_PID_TI_integralValue_min,,INT,,
+VAR,ctlp_PIDh_TI,,INT,,PID-TI
+VAR,ctlp_PIDh_TD,,INT,,PID-TD
+VAR,ctlp_PID_TD_value_pre,,INT,,
+VAR,ctlp_PID_TD_reset,,INT,,1:reset TD
+VAR,ctlp_MV1,,INT,0,control MV 
+VAR,ctlp_MV1_H,,INT,1000,MV1 max value
+VAR,ctlp_MV1_L,,INT,0,MV1 min value
+VAR,MV_CH1_pre,,INT,1,for MV calculate
+VAR,sensorLPF_alpha,,INT,1,0:weak~9:strong
+VAR,sensorValue_pre,,INT,,
+VAR,myDELTA_DT_PID_FB,,DL_SSM_CTRL_LIB.FB_PID_FB_CONTROL,,
+VAR,ctlp_stage,,INT,,"each control FB ,0:ready / 1:start / 3:run / 4: stop"
+VAR,ctlp_controlAction,,INT,,0:HEAT / 1:COOL / 2:HEAT and COOL
+VAR,ctlp_ssmPID_mode,,INT,0,"Selects the PID calculation mode.
+ - 0: Standard mode with 2-DoF setpoint filter.
+ - 1: Fast mode, which bypasses the 2-DoF setpoint filter for a
+ more direct response."
+VAR,ctlp_ssmDeadBand,,INT,200,
+VAR,ctlp_ssmPID_dLimitGate,,INT,20,
+VAR,ctlp_ssmPID_stableRange,,INT,,
+VAR,ctlp_PIDc_PB,,INT,1370,
+VAR,ctlp_PIDc_TI,,INT,200,
+VAR,ctlp_PIDc_TD,,INT,600,
+VAR,ctlp_MV2_H,,INT,,MV2 max value
+VAR,ctlp_MV2_L,,INT,,MV2 min value
+VAR,ctlp_ssmPID_alpha,,INT,45,
+VAR,ctlp_ssmPID_beta,,INT,100,
+VAR,ctlp_ssmPID_gamma,,INT,30,
+VAR,ctlp_ssmPID_PDOF,,INT,,
+VAR,ctlp_ssmPID_period,,INT,2,[10ms]
+VAR,ctlp_ssmPID_disCompSwitch,,INT,,
+VAR,ctlp_MV2,,INT,,
+VAR,ctlp_ssmPID_err,,INT,,
+VAR,ctlp_ssmPID_sv2DOF,,INT,,
+VAR,ctlp_runStop,,INT,0,control sw 1:run   0 :stop
+VAR,myAlarm,,DL_SSM_FB_LIB.DFB_APP_USER_ALARM,,
+VAR,ctlp_DO,,INT,,
+VAR,myAlarmClear,,INT,3,"bit0:Clear Alarm Hold
+bit1:Clear Peak Record"
+VAR,myLogic,,DL_SSM_FB_LIB.DFB_APP_USER_LOGIC,,
+VAR,mylogic1_result,,UINT,,logic alarm result
+VAR,AT_ok,,INT,0,AT_ok flag
+VAR,myDELTA_DT_AT,,DL_SSM_CTRL_LIB.FB_AT,,
+VAR,ctlp_AT_svRatio,,INT,100,
+VAR,ctlp_AT_pbRatio,,INT,100,
+VAR,ctlp_AT_tiRatio,,INT,100,
+VAR,ctlp_FFGain,,INT,0,FF_gain [0.01]
+VAR,ctlp_FF_MV,,INT,,FF output
+VAR,systemMode,,UINT,1,"1.control mode
+2.Sensor disconnected
+3. over temperature mode"
+VAR,myAlarmH_value,,INT,1750,alarm value high
+VAR,myAlarmL_value,,INT,100,alarm value low
+VAR,MV_CH2_pre,,INT,1,for MV calculate
+VAR,myAlarmMode,,INT,5,
+VAR,myAlarmPeakH_value,,INT,,Alarm peak value high
+VAR,myAlarmPeakL_value,,INT,,Alarm peak value low
+VAR,myAlarmOption,,INT,0,
+VAR,ctlp_FF_svBase,,INT,300,"sv > svBase , FF gain act."
+VAR,ctlp_FF_GainBase,,INT,0,FF_gain base
+VAR,re_At,,INT,,
+VAR,ctlp_ssmPID_Ipreload,,INT,,
+VAR,myCtest,,DL_SSM_FB_LIB.DFB_myCtest,,
+VAR,ctlp_test_count,,DINT,,
+VAR,ctlp_test_pwm,,DINT,,
+VAR,ctlp_test_offset,,DINT,,
+VAR,ctlp_test_mv,,DINT,,
+VAR,ctlp_test_error,,DINT,,
+VAR,ctlp_test_pidOutput,,DINT,,
+VAR,ctlp_MV_fan,,INT,,
+VAR,myPID_CK,,DL_SSM_CTRL_LIB.FB_PID_CONTROL,,
+VAR,mySensorChk,,FB_checkSensorLimitation,,
+VAR,mySVChk,,FB_checkSensorLimitation,,
+VAR,mySensorPeakH_value,,INT,,
+VAR,mySensorPeakL_value,,INT,,
+VAR,mySensorTypeCheck,,FB_sensorTypeCheck,,
+VAR,mySensorErrorChk,,FB_sensorErrorCheck,,
