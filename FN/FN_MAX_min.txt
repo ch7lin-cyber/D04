@@ -1,0 +1,5 @@
+IF value > value_max THEN
+	value:= value_max ;
+	ELSIF value < value_min THEN
+		value:= value_min ;
+END_IF;
