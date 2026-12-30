@@ -277,7 +277,7 @@ class TestOutputService(unittest.TestCase):
 class TestL05Wiring(unittest.TestCase):
     def scan(self, **values):
         return APP.run({"ctlp_MV1_H":800,"ctlp_MV2_H":1000,
-                        "controlScanPermit":True,"sensorInputValid_CH1":True,
+                        "controlScanPermit":True,"sensorInputValid_CH1":True,"sensorConfigValid_CH1":True,
                         "systemMode":1,"ctlp_runStop":1,**values},CALLS)
 
     def test_cooling_request_and_ch1_mirror(self):

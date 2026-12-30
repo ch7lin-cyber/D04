@@ -13,6 +13,7 @@ RANGE = Program("FB_/FB_checkSensorLimitation.CSV", "FB_/FB_checkSensorLimitatio
 TYPE = Program("FB_/FB_sensorTypeCheck.CSV", "FB_/FB_sensorTypeCheck.txt")
 CLAMP = Program("FN/FN_MAX_min.CSV", "FN/FN_MAX_min.txt")
 DO = Program("SVC_DO_Output.csv", "SVC_DO_Output.txt")
+CONFIG = Program("FB_/FB_USER_configSensor.CSV", "FB_/FB_USER_configSensor.txt")
 APP = Program("POU_QS5_1.CSV", "POU_QS5_1.txt", include_globals=True)
 
 
@@ -45,7 +46,8 @@ class ScanHarness:
         self.blocks = {**PWM_CALLS,
                        "myAnalogInput_CH1": AI, "mySensorChk": RANGE,
                        "mySensorTypeCheck": TYPE, "FN_MAX_min": CLAMP,
-                       "myDO_Output": DO}
+                       "myDO_Output": DO, "mySensorConfigActive_CH1": CONFIG,
+                       "mySensorConfigReqRange_CH1": RANGE, "mySensorConfigReq_CH1": CONFIG}
         self.install_stubs()
 
     def stub(self, name, inputs, outputs, inouts, handler):
@@ -200,7 +202,7 @@ class TestInputToOutput(unittest.TestCase):
             for pv, valid in [(low-1,False),(low,True),(high,True),(high+1,False)]:
                 with self.subTest(sensor=sensor,pv=pv):
                     h=ScanHarness()
-                    s=h.scan(SENSORTYPE_CH1=sensor,PV_CH1=pv,ctlp_SV=32767,ctlp_runStop=1,AT_ok=1)
+                    s=h.scan(SENSORTYPE_CH1=sensor,PV_CH1=pv,ctlp_SV=high,ctlp_runStop=1,AT_ok=1)
                     self.assertEqual(s["sensorInputValid_CH1"],valid)
                     self.assertEqual(s["ctlp_SV"],high)
                     if valid:

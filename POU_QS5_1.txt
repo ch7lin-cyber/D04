@@ -1,3 +1,36 @@
+//0. L05 APP_SensorConfiguration: validate the entire staged request before writing.
+// Apply is consumed once. Rejected requests never modify the current configuration.
+sensorConfigApplyDone_CH1 := FALSE;
+sensorConfigAppliedTypeChanged_CH1 := FALSE;
+IF sensorConfigApply_CH1 THEN
+    mySensorConfigReqRange_CH1(
+        sensorType := sensorConfigReqType_CH1,
+        temperatureTopLimit => sensorConfigReqRangeHigh_CH1,
+        temperatureBtmLimit => sensorConfigReqRangeLow_CH1,
+        Status => sensorConfigReqRangeStatus_CH1
+    );
+    mySensorConfigReq_CH1(
+        rangeStatus := sensorConfigReqRangeStatus_CH1,
+        rangeLow := sensorConfigReqRangeLow_CH1,
+        rangeHigh := sensorConfigReqRangeHigh_CH1,
+        SV_IN := sensorConfigReqSV_CH1,
+        alarmH_IN := sensorConfigReqAlarmH_CH1,
+        alarmL_IN := sensorConfigReqAlarmL_CH1,
+        configValid => sensorConfigReqValid_CH1,
+        Status => sensorConfigApplyStatus_CH1
+    );
+    IF sensorConfigReqValid_CH1 THEN
+        sensorConfigAppliedTypeChanged_CH1 := sensorConfigReqType_CH1 <> SENSORTYPE_CH1;
+        // Only L05 commits the validated bundle to the existing working variables.
+        SENSORTYPE_CH1 := sensorConfigReqType_CH1;
+        ctlp_SV := sensorConfigReqSV_CH1;
+        myAlarmH_value := sensorConfigReqAlarmH_CH1;
+        myAlarmL_value := sensorConfigReqAlarmL_CH1;
+    END_IF;
+    sensorConfigApply_CH1 := FALSE;
+    sensorConfigApplyDone_CH1 := TRUE;
+END_IF;
+
 //1. L05 APP_SensorProcessing: snapshot, validate, then filter.
 myAnalogInput_CH1(
     PV_IN := PV_CH1,
@@ -14,7 +47,7 @@ mySensorTypeCheck(
     previousKnown := sensorTypeKnown_CH1,
     typeChanged => sensorTypeChanged_CH1
 );
-sensorConfigChanged_CH1 := sensorTypeChanged_CH1;
+sensorConfigChanged_CH1 := sensorTypeChanged_CH1 OR sensorConfigAppliedTypeChanged_CH1;
 sensorType_CH1_pre := sensorType_CH1_snapshot;
 sensorTypeKnown_CH1 := TRUE;
 
@@ -23,6 +56,18 @@ mySensorChk(
     temperatureTopLimit => mySensorPeakH_value,
     temperatureBtmLimit => mySensorPeakL_value,
     Status => sensorLimitStatus_CH1
+);
+
+// Revalidate the current configuration every scan, including direct external edits.
+mySensorConfigActive_CH1(
+    rangeStatus := sensorLimitStatus_CH1,
+    rangeLow := mySensorPeakL_value,
+    rangeHigh := mySensorPeakH_value,
+    SV_IN := ctlp_SV,
+    alarmH_IN := myAlarmH_value,
+    alarmL_IN := myAlarmL_value,
+    configValid => sensorConfigValid_CH1,
+    Status => sensorConfigStatus_CH1
 );
 
 // Keep raw error information and range validity separate from the PV.
@@ -74,7 +119,12 @@ IF NOT sensorInputValid_CH1 THEN
         systemMode := 2;
     END_IF;
     sensorTransitionBlock_CH1 := TRUE;
-ELSIF systemMode = 2 THEN
+ELSIF NOT sensorConfigValid_CH1 THEN
+    IF systemMode <> 3 THEN
+        systemMode := 4;
+    END_IF;
+    sensorTransitionBlock_CH1 := TRUE;
+ELSIF (systemMode = 2) OR (systemMode = 4) THEN
     // Recovery is never an automatic restart.
     systemMode := 1;
     sensorTransitionBlock_CH1 := TRUE;
@@ -88,13 +138,9 @@ IF sensorTransitionBlock_CH1 OR (systemMode <> 1) THEN
     ctlp_MV2 := 0;
 END_IF;
 
-controlScanPermit := sensorInputValid_CH1 AND (systemMode = 1) AND (NOT sensorTransitionBlock_CH1);
+controlScanPermit := sensorInputValid_CH1 AND sensorConfigValid_CH1 AND (systemMode = 1) AND (NOT sensorTransitionBlock_CH1);
 
-// SV is a configuration value; clamp it when the sensor range is known.
-// Never clamp the raw PV to make a bad measurement look valid.
-IF sensorLimitStatus_CH1 = 0 THEN
-    FN_MAX_min(value := ctlp_SV, value_max := mySensorPeakH_value, value_min := mySensorPeakL_value);
-END_IF;
+// Invalid SV/Alarm configuration is preserved for diagnosis, never silently clipped.
 
 //---process re-AT act--------------------//
 IF controlScanPermit AND (re_At = 1) THEN
@@ -231,12 +277,7 @@ END_IF; // controlScanPermit
 //2.1 L05 APP_AlarmLogic: only publish current, checked results.
 alarmResultValid := FALSE;
 logicResultValid := FALSE;
-IF sensorInputValid_CH1 THEN
-//2..1 --- alarm  	// --------------------------------------------------------------------------------//
-//check by sensor
-FN_MAX_min( value :=  myAlarmH_value , value_max := mySensorPeakH_value  , value_min := mySensorPeakL_value  );
-FN_MAX_min( value :=  myAlarmL_value , value_max := mySensorPeakH_value  , value_min := mySensorPeakL_value  );
-			
+IF sensorInputValid_CH1 AND sensorConfigValid_CH1 THEN
 myAlarm( 
 	PV :=  ctlp_PV , 
 	SV :=  ctlp_SV  , 
@@ -269,10 +310,10 @@ IF alarmResultValid THEN
     logicResultValid := mylogic1_result <= 15;
 END_IF; // valid Alarm
 
-END_IF; // valid sensor for Alarm / Logic
+END_IF; // valid sensor AND configuration for Alarm / Logic
 
 // An invalid current Alarm result cannot provide the existing heat protection.
-IF sensorInputValid_CH1 AND (NOT alarmResultValid) THEN
+IF sensorInputValid_CH1 AND sensorConfigValid_CH1 AND (NOT alarmResultValid) THEN
     controlScanPermit := FALSE;
     ctlp_runStop := 0;
     ctlp_stage := 1;
@@ -290,13 +331,13 @@ IF systemMode = 3 THEN
     ctlp_runStop := 0;
     ctlp_stage := 1;
     re_At := 0;
-    IF sensorInputValid_CH1 AND (NOT sensorTransitionBlock_CH1) AND (sensorRawPV_CH1 < 350) AND (ctlp_PV < 350) AND (ctlp_DO = 0) THEN
+    IF sensorInputValid_CH1 AND sensorConfigValid_CH1 AND alarmResultValid AND (NOT sensorTransitionBlock_CH1) AND (sensorRawPV_CH1 < 350) AND (ctlp_PV < 350) AND (ctlp_DO = 0) THEN
         systemMode := 1;
         ctlp_MV_fan := 0;
     ELSE
         ctlp_MV_fan := 999; // diagnostic only: CH2 remains disconnected
     END_IF;
-ELSIF sensorInputValid_CH1 AND (systemMode = 1) AND (ctlp_MV1 > 0) AND (ctlp_DO = 1) THEN
+ELSIF sensorInputValid_CH1 AND sensorConfigValid_CH1 AND alarmResultValid AND (systemMode = 1) AND (ctlp_MV1 > 0) AND (ctlp_DO = 1) THEN
     // Detect and stop in the same scan, even if the PV is below the release threshold.
     systemMode := 3;
     ctlp_MV1 := 0;
@@ -322,6 +363,11 @@ ELSIF NOT sensorInputValid_CH1 THEN
     doRequest := doSensorFaultMask;
     doOutputEnable := TRUE;
     doDecisionReason := 2;
+ELSIF NOT sensorConfigValid_CH1 THEN
+    // Configuration fault is also an invalid-control-input indicator.
+    doRequest := doSensorFaultMask;
+    doOutputEnable := TRUE;
+    doDecisionReason := 8;
 ELSIF (systemMode <> 1) AND (systemMode <> 3) THEN
     doDecisionReason := 7;
 ELSIF NOT alarmResultValid THEN
@@ -367,7 +413,7 @@ FN_outPWM_K(
 );
 
 // Independent final gate: deny heating on an invalid or transition scan.
-pwmCH1_enable := controlScanPermit AND sensorInputValid_CH1 AND (systemMode = 1)
+pwmCH1_enable := controlScanPermit AND sensorInputValid_CH1 AND sensorConfigValid_CH1 AND (systemMode = 1)
     AND ((ctlp_runStop = 1) OR (ctlp_runStop = 3))
     AND (ctlp_MV1 > 0) AND (pwmCH1_status = 0);
 myPWM_Output_CH1(

@@ -57,7 +57,8 @@ VAR,ctlp_FFGain,,INT,0,FF_gain [0.01]
 VAR,ctlp_FF_MV,,INT,,FF output
 VAR,systemMode,,UINT,1,"1.control mode
 2.Invalid sensor input
-3. over temperature mode"
+3. over temperature mode
+4. Invalid sensor configuration"
 VAR,myAlarmH_value,,INT,1750,alarm value high
 VAR,myAlarmL_value,,INT,100,alarm value low
 VAR,MV_CH2_pre,,INT,0,Previous final mapped PWM
@@ -105,7 +106,7 @@ VAR,sensorRawValid_CH1,,BOOL,FALSE,Raw word validity from L03
 VAR,sensorRawStatus_CH1,,UINT,1,L03 raw status
 VAR,sensorLimitStatus_CH1,,UINT,1,L04 range lookup status
 VAR,sensorInputValid_CH1,,BOOL,FALSE,Combined L05 validity for control
-VAR,sensorInputStatus_CH1,,UINT,1,0 OK / 1 raw error / 2 unsupported type / 3 range config / 4 raw outside range / 5 filtered outside range
+VAR,sensorInputStatus_CH1,,UINT,1,0 OK / 1 raw error / 2 unsupported type / 3 reserved / 4 raw outside range / 5 filtered outside range
 VAR,sensorFilterReady_CH1,,BOOL,FALSE,Valid LPF history available
 VAR,sensorPV_candidate_CH1,,INT,0,Current candidate PV after LPF
 VAR,sensorTransitionBlock_CH1,,BOOL,FALSE,Prevent control during type change or recovery
@@ -119,6 +120,23 @@ VAR,doProtectionOverrideEnable,,BOOL,TRUE,Enable latched protection indicator ma
 VAR,doProtectionMask,,INT,1,Protection mask (default DO0 indicator)
 VAR,doRequest,,INT,0,L05 requested 4-bit output mask
 VAR,doOutputEnable,,BOOL,FALSE,L05 output permission
-VAR,doDecisionReason,,UINT,4,0 Logic / 1 Alarm / 2 sensor fault / 3 protection / 4 source / 5 alarm / 6 logic / 7 mode
+VAR,doDecisionReason,,UINT,4,0 Logic / 1 Alarm / 2 sensor fault / 3 protection / 4 source / 5 alarm / 6 logic / 7 mode / 8 configuration fault
 VAR,doOutputStatus,,UINT,1,L03 mapping status
 VAR,myDO_Output,,SVC_DO_Output,,L03 DO[0..3] service instance
+VAR,mySensorConfigActive_CH1,,FB_USER_configSensor,,L04 active configuration validation
+VAR,sensorConfigValid_CH1,,BOOL,FALSE,Current SV and Alarm configuration valid
+VAR,sensorConfigStatus_CH1,,UINT,1,L04 current configuration status
+VAR,mySensorConfigReqRange_CH1,,FB_checkSensorLimitation,,L04 requested type range lookup
+VAR,mySensorConfigReq_CH1,,FB_USER_configSensor,,L04 request validation
+VAR,sensorConfigReqType_CH1,,UINT,0,Staged Sensor Type
+VAR,sensorConfigReqSV_CH1,,INT,1300,Staged SV (0.1 degC)
+VAR,sensorConfigReqAlarmH_CH1,,INT,1750,Staged high Alarm (0.1 degC)
+VAR,sensorConfigReqAlarmL_CH1,,INT,100,Staged low Alarm (0.1 degC)
+VAR,sensorConfigApply_CH1,,BOOL,FALSE,Apply full staged bundle (consumed by L05)
+VAR,sensorConfigApplyDone_CH1,,BOOL,FALSE,Apply completed this scan
+VAR,sensorConfigApplyStatus_CH1,,UINT,65535,Last apply status (65535 no request)
+VAR,sensorConfigReqValid_CH1,,BOOL,FALSE,Last apply validation
+VAR,sensorConfigReqRangeStatus_CH1,,UINT,1,Requested range lookup status
+VAR,sensorConfigReqRangeLow_CH1,,INT,0,Requested lower bound
+VAR,sensorConfigReqRangeHigh_CH1,,INT,0,Requested upper bound
+VAR,sensorConfigAppliedTypeChanged_CH1,,BOOL,FALSE,Apply changed external Sensor Type this scan
