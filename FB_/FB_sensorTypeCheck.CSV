@@ -1,0 +1,4 @@
+Class,Identifiers,Address,Type,Initial Value,Comment
+VAR_IN_OUT,SensorType,,INT,,
+VAR_IN_OUT,SensorTypePre,,INT,,
+VAR_OUTPUT,reset,,INT,,
