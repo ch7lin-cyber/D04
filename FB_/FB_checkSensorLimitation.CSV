@@ -1,0 +1,8 @@
+Class,Identifiers,Address,Type,Initial Value,Comment
+VAR_IN_OUT,temperature,,INT,,
+VAR_INPUT,sensorType,,INT,,
+VAR_OUTPUT,temperatureTopLimit,,INT,,
+VAR_OUTPUT,temperatureBtmLimit,,INT,,
+VAR_CONSTANT,K_type,,ARRAY [0..1] OF INT,"[-200,1300]",
+VAR_CONSTANT,J_type,,ARRAY [0..1] OF INT,"[-100,1200]",
+VAR_CONSTANT,T_type,,ARRAY [0..1] OF INT,"[-200,400]",
