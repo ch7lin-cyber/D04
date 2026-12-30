@@ -1,0 +1,253 @@
+//1.gather ADC temperature data
+
+// get ctlp_PV
+FN_sensorLPF( 
+	sensorValueNewIn :=  PV_CH1 , 
+	sensorValue_pre :=  sensorValue_pre ,
+	sensorLPF_alpha :=  sensorLPF_alpha , //  0:weak~9:strong
+	sensorLPF_ValueCal => ctlp_PV  ) ;
+
+
+// check limitation
+mySensorTypeCheck( SensorType := SENSORTYPE_CH1  , SensorTypePre :=  SENSORTYPE_CH1_pre , reset =>ctlp_stage   ); // auto reset
+mySensorChk( temperature := ctlp_PV  , sensorType := SENSORTYPE_CH1   , temperatureTopLimit => mySensorPeakH_value  , temperatureBtmLimit =>mySensorPeakL_value   );
+mySVChk( temperature :=ctlp_SV   , sensorType := SENSORTYPE_CH1  , temperatureTopLimit =>mySensorPeakH_value   , temperatureBtmLimit => mySensorPeakL_value  );
+
+// check Error
+mySensorErrorChk( sensorValue := PV_CH1  , stage =>  ctlp_stage );
+
+
+//---process re-AT act--------------------//
+IF re_At = 1 THEN
+
+		IF ctlp_runStop = 0 THEN
+			ctlp_runStop := 1;
+		END_IF;
+		
+		IF AT_ok = 1 THEN
+			AT_ok := 0;
+		END_IF;	
+	         
+		// 進入AT
+		ctlp_MV_fan:=0;
+		ctlp_stage:=1;
+		re_At := 0;
+	
+END_IF;
+ 
+
+//-------->
+//2.--Calculate PID-----------------------------------------------------------------------------------//
+//systemMode = 1  系統為控制模式 
+//ctlp_runStop=1 控制模式啟動或停止
+//AT_ok =0 , 先AT一次 可自行重複進入
+//ctlp_stage=1,啟動該功能塊
+IF systemMode = 1 THEN
+
+	IF ctlp_runStop = 1 THEN // Run
+	
+		IF AT_ok = 0 THEN
+		
+	       //***** DELTA_DT_AT  *****//   	        
+			myDELTA_DT_AT(
+					AT_stage := ctlp_stage,   //  ctlp_stage=1,啟動該功能塊
+					AT_controlAction := ctlp_controlAction, 
+					SV := ctlp_SV, 
+					PV := ctlp_PV,
+					AT_sv_ratio := ctlp_AT_svRatio, 
+					AT_pb_ratio := ctlp_AT_pbRatio,
+					AT_ti_ratio := ctlp_AT_tiRatio, 
+					AT_mv1_limitHigh := ctlp_MV1_H,
+					AT_mv2_limitHigh := ctlp_MV2_H, 
+					AT_disCompSwitch := ctlp_ssmPID_disCompSwitch, 
+					AT_pid_pb => ctlp_PIDh_PB, 
+					AT_pid_ti => ctlp_PIDh_TI, 
+					AT_pid_td => ctlp_PIDh_TD, 
+					AT_pid_alpha => ctlp_ssmPID_alpha, 
+					AT_pid_beta => ctlp_ssmPID_beta, 
+					AT_pid_gamma => ctlp_ssmPID_gamma, 
+					AT_pid_ipreload => ctlp_ssmPID_Ipreload, 
+					MV1 => ctlp_MV1, 
+					MV2 => ctlp_MV2);	 					
+					
+					IF ctlp_stage = 4 THEN
+							ctlp_stage:=1;
+							AT_ok := 1; // 切進PID 
+					END_IF;					
+	 		ELSE 
+	 		
+	 
+		       //***** DELTA_DT_PID_FB_CONTROL  *****//		       	
+						myDELTA_DT_PID_FB( 
+								PID_stage :=  ctlp_stage,   //  ctlp_stage=1,啟動該功能塊 , 
+								PID_controlAction :=   ctlp_controlAction, 
+								PID_mode :=  ctlp_ssmPID_mode , 
+								SV :=  ctlp_SV , 
+								PV :=  ctlp_PV , 
+								PID_deadBand :=  ctlp_ssmDeadBand , 
+								PID_D_limitGate :=  ctlp_ssmPID_dLimitGate , 
+								PID_stableRange :=  ctlp_ssmPID_stableRange, 
+								PID_PB :=   ctlp_PIDh_PB, 
+								PID_TI :=  	  ctlp_PIDh_TI , 
+								PID_TD := 	  ctlp_PIDh_TD , 
+								PID_cPB :=   ctlp_PIDc_PB, 
+								PID_cTI :=   ctlp_PIDc_TI, 
+								PID_cTD :=   ctlp_PIDc_TD, 
+								PID_mv1_LimitHigh :=   ctlp_MV1_H, 
+								PID_mv1_LimitLow :=   ctlp_MV1_L, 
+								PID_mv2_LimitHigh :=  ctlp_MV2_H , 
+								PID_mv2_LimitLow :=  ctlp_MV2_L , 
+								PID_alpha :=  ctlp_ssmPID_alpha , 
+								PID_beta := ctlp_ssmPID_beta  , 
+								PID_gamma := ctlp_ssmPID_gamma  , 
+								PID_PDOF :=  ctlp_ssmPID_PDOF , 
+								PID_period := ctlp_ssmPID_period  , 
+								PID_disCompSwitch :=  ctlp_ssmPID_disCompSwitch , 
+								MV1 =>   ctlp_MV1, 
+								MV2 =>  ctlp_MV2 , 
+								PID_err => ctlp_ssmPID_err  , 
+								PID_sv2DOF => ctlp_ssmPID_sv2DOF  , 
+								PID_I_preload =>  ctlp_ssmPID_Ipreload );	
+								
+							
+				// --add  FF-control ----------------------------------//
+				FN_FFcontrol_Linear( 
+					ct_FFGain :=   ctlp_FFGain , 
+					ct_FFGainBase :=   ctlp_FF_GainBase, 
+					ct_FF_sv :=   ctlp_SV, 
+					ct_FF_svBase := ctlp_FF_svBase , 
+					ct_FF_mv =>  ctlp_FF_MV );				       
+				       
+				 ctlp_MV1 := ctlp_MV1 + ctlp_FF_MV ;
+							
+			END_IF; // AT_ok
+			
+			
+	ELSIF ctlp_runStop=3 THEN			
+		myCtest(
+			C_test_stage := ctlp_stage , 
+			C_test_count := ctlp_test_count, 
+			SV :=  ctlp_SV, 
+			PV := ctlp_PV, 
+			ff_pwm => ctlp_test_pwm, 
+			ff_offset => ctlp_test_offset, 
+			error =>  ctlp_test_error , 
+			pidOutput =>  ctlp_test_pidOutput , 
+			MV1 =>ctlp_test_mv);
+
+			
+			ctlp_MV1:=DL_Corner.DINT_TO_INT(x :=ctlp_test_mv ) ;
+					
+	ELSE
+		ctlp_MV1:=0 ;
+	END_IF; // ctlp_runStop
+END_IF; // systemMode
+	
+		
+//2..1 --- alarm  	// --------------------------------------------------------------------------------//
+//check by sensor
+FN_MAX_min( value :=  myAlarmH_value , value_max := mySensorPeakH_value  , value_min := mySensorPeakL_value  );
+FN_MAX_min( value :=  myAlarmL_value , value_max := mySensorPeakH_value  , value_min := mySensorPeakL_value  );
+			
+myAlarm( 
+	PV :=  ctlp_PV , 
+	SV :=  ctlp_SV  , 
+	alarmMode :=  myAlarmMode , 
+	alarmH_value :=   myAlarmH_value, 
+	alarmL_value :=  myAlarmL_value , 
+	alarmClear :=  myAlarmClear  , 
+	alarmPeakH =>  myAlarmPeakH_value , 
+	alarmPeakL =>  myAlarmPeakL_value, 
+	alarmFunctionOption := myAlarmOption   , 
+	alarmOutput => ctlp_DO  );
+	
+
+//2..1 --- Logic  	// --------------------------------------------------------------------------------//
+	myLogic( 
+		input1 := INT_TO_UINT( x :=  ctlp_DO)  , 
+		input2 :=  1 , 
+		input3 :=  1 , 
+		input4 :=  1 , 
+		input1_revEN :=  0 , 
+		input2_revEN :=  0 , 
+		input3_revEN :=  0  , 
+		input4_revEN :=  0 , 
+		logic_type :=  1 , 
+		logic_resultOut_rev := 0   , 
+		logic_result =>  mylogic1_result );
+		
+//2..3--- App_systemEvent	// -------------------------------------------------------------------------------//
+	
+// detect sense Error
+IF  ctlp_PV <= -32700 THEN  //  error code : 0x8001/0x8002..... => -32768....
+	//切進基本防護
+	systemMode := 2 ;
+	
+END_IF;
+
+// 偵測超溫
+IF ctlp_MV1 >  0 THEN
+	IF ctlp_DO =1 THEN // 使用Alarm輸出
+		//切進進階防護
+		systemMode := 3 ;
+	END_IF;
+END_IF;
+
+
+//2..4--- App_systemTaskDelegate	// -------------------------------------------------------------------------------//
+IF systemMode = 2 THEN	
+		//基本防護：Sensor 斷線 + 關閉輸出 (錯誤處理)
+		IF  ctlp_PV > -32700 THEN// recover 再連線上
+			// 停止控制
+			ctlp_runStop:= 0; 
+			 // 切回控制模式
+			systemMode:= 1; // control mode 
+			ctlp_stage:=1 ;  // init controller 
+		ELSE		
+			//關閉輸出
+			ctlp_MV1:=0;
+		END_IF;
+		
+ELSIF systemMode = 3 THEN	
+		//進階防護：超溫 + 加熱狀態 (ALM + MV >0 + LOGIC含延時) → 運作停止 + 關閉輸出 + 風扇運轉直到溫度降下來	
+		IF ctlp_PV < 350 THEN // 低於 室溫 35.0 當解除條件
+			//關閉風扇
+			ctlp_MV_fan:= 0;
+			//切回控制模式
+			systemMode:= 1; // control mode 
+			ctlp_stage:=1 ;  // init controller 
+		ELSE
+			//關閉輸出 
+			ctlp_MV1:= 0;
+			//風扇運轉
+			ctlp_MV_fan:= 999;
+		END_IF;
+	
+END_IF;
+
+
+//DO  //selectable 
+DO_PIN := UINT_TO_INT(mylogic1_result) ; // 使用邏輯結果輸出外部實體腳位
+//DO_PIN :=ctlp_DO ; // 使用ALARM結果輸出外部實體腳位
+
+
+	
+
+//-Out put 輸出PWM------->
+//3. Output PWM[%]
+// pwm out  Limit
+IF ctlp_MV1 > 0 THEN	
+	   //FN_outPWM_K(input value, input MAX,input min, out MAX, out min , Out , out_pre , stemPWM_enable);
+		FN_outPWM_K( ctlp_MV1 , 1000 ,0 , ctlp_MV1_H , ctlp_MV1_L  , MV_CH1 ,MV_CH1_pre, 0 ) ;
+ELSE
+		MV_CH1 := 0 ;
+END_IF;
+
+// pwm out  Limit // For fan uses
+IF ctlp_MV2 > 0 THEN	
+		FN_outPWM_K( ctlp_MV2 , 1000 ,0 , ctlp_MV2_H , ctlp_MV2_L  , MV_CH2 ,MV_CH2_pre, 0 ) ;
+ELSE
+		MV_CH2 := 0 ;
+END_IF;
+
+MV_CH9:= MV_CH1;
