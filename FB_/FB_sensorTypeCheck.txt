@@ -1,10 +1,2 @@
-
-
-
-IF SensorType <> SensorTypePre THEN
-	
-	reset:= 1; 
-	
-	SensorTypePre :=  SensorType ;
-	
-END_IF;
+// L04: comparison only. L05 owns the previous value and reset decision.
+typeChanged := previousKnown AND (SensorType <> SensorTypePre);

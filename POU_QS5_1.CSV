@@ -56,7 +56,7 @@ VAR,ctlp_AT_tiRatio,,INT,100,
 VAR,ctlp_FFGain,,INT,0,FF_gain [0.01]
 VAR,ctlp_FF_MV,,INT,,FF output
 VAR,systemMode,,UINT,1,"1.control mode
-2.Sensor disconnected
+2.Invalid sensor input
 3. over temperature mode"
 VAR,myAlarmH_value,,INT,1750,alarm value high
 VAR,myAlarmL_value,,INT,100,alarm value low
@@ -79,11 +79,9 @@ VAR,ctlp_test_pidOutput,,DINT,,
 VAR,ctlp_MV_fan,,INT,,
 VAR,myPID_CK,,DL_SSM_CTRL_LIB.FB_PID_CONTROL,,
 VAR,mySensorChk,,FB_checkSensorLimitation,,
-VAR,mySVChk,,FB_checkSensorLimitation,,
 VAR,mySensorPeakH_value,,INT,,
 VAR,mySensorPeakL_value,,INT,,
 VAR,mySensorTypeCheck,,FB_sensorTypeCheck,,
-VAR,mySensorErrorChk,,FB_sensorErrorCheck,,
 VAR,pwmCH1_request,,INT,0,L04 calculated PWM request
 VAR,pwmCH1_status,,UINT,0,L04 calculation status
 VAR,pwmCH1_enable,,BOOL,FALSE,L05 PWM output permission
@@ -97,3 +95,19 @@ VAR,pwmCH2_stepEnable,,BOOL,FALSE,Enable step PWM
 VAR,pwmCH2_stepSize,,INT,100,PWM change per call (0.1 percent units)
 VAR,myPWM_Output_CH2,,SVC_PWM_Output,,L03 PWM service instance
 VAR,myPWM_Output_CH9,,SVC_PWM_Output,,L03 mirror of CH1
+VAR,myAnalogInput_CH1,,SVC_AnalogInput,,L03 input service
+VAR,sensorRawPV_CH1,,INT,0,Raw PV snapshot including error code
+VAR,sensorType_CH1_snapshot,,UINT,0,Sensor type snapshot from L03
+VAR,sensorType_CH1_pre,,UINT,0,Previous sensor type snapshot
+VAR,sensorTypeKnown_CH1,,BOOL,FALSE,Previous type available
+VAR,sensorTypeChanged_CH1,,BOOL,FALSE,Sensor type changed this scan
+VAR,sensorRawValid_CH1,,BOOL,FALSE,Raw word validity from L03
+VAR,sensorRawStatus_CH1,,UINT,1,L03 raw status
+VAR,sensorLimitStatus_CH1,,UINT,1,L04 range lookup status
+VAR,sensorInputValid_CH1,,BOOL,FALSE,Combined L05 validity for control
+VAR,sensorInputStatus_CH1,,UINT,1,0 OK / 1 raw error / 2 unsupported type / 3 range config / 4 raw outside range / 5 filtered outside range
+VAR,sensorFilterReady_CH1,,BOOL,FALSE,Valid LPF history available
+VAR,sensorPV_candidate_CH1,,INT,0,Current candidate PV after LPF
+VAR,sensorTransitionBlock_CH1,,BOOL,FALSE,Prevent control during type change or recovery
+VAR,controlScanPermit,,BOOL,FALSE,L05 permission latched before control
+VAR,sensorConfigChanged_CH1,,BOOL,FALSE,Sensor configuration changed (type)

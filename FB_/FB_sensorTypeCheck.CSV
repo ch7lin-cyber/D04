@@ -1,4 +1,5 @@
 Class,Identifiers,Address,Type,Initial Value,Comment
-VAR_IN_OUT,SensorType,,INT,,
-VAR_IN_OUT,SensorTypePre,,INT,,
-VAR_OUTPUT,reset,,INT,,
+VAR_INPUT,SensorType,,UINT,0,Current sensor type snapshot
+VAR_INPUT,SensorTypePre,,UINT,0,Previous sensor type held by L05
+VAR_INPUT,previousKnown,,BOOL,FALSE,Previous snapshot available
+VAR_OUTPUT,typeChanged,,BOOL,FALSE,TRUE for the scan where the type changes

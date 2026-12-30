@@ -1,24 +1,103 @@
-//1.gather ADC temperature data
+//1. L05 APP_SensorProcessing: snapshot, validate, then filter.
+myAnalogInput_CH1(
+    PV_IN := PV_CH1,
+    sensorType_IN := SENSORTYPE_CH1,
+    PV_OUT => sensorRawPV_CH1,
+    sensorType_OUT => sensorType_CH1_snapshot,
+    dataValid => sensorRawValid_CH1,
+    Status => sensorRawStatus_CH1
+);
 
-// get ctlp_PV
-FN_sensorLPF( 
-	sensorValueNewIn :=  PV_CH1 , 
-	sensorValue_pre :=  sensorValue_pre ,
-	sensorLPF_alpha :=  sensorLPF_alpha , //  0:weak~9:strong
-	sensorLPF_ValueCal => ctlp_PV  ) ;
+mySensorTypeCheck(
+    SensorType := sensorType_CH1_snapshot,
+    SensorTypePre := sensorType_CH1_pre,
+    previousKnown := sensorTypeKnown_CH1,
+    typeChanged => sensorTypeChanged_CH1
+);
+sensorConfigChanged_CH1 := sensorTypeChanged_CH1;
+sensorType_CH1_pre := sensorType_CH1_snapshot;
+sensorTypeKnown_CH1 := TRUE;
 
+mySensorChk(
+    sensorType := sensorType_CH1_snapshot,
+    temperatureTopLimit => mySensorPeakH_value,
+    temperatureBtmLimit => mySensorPeakL_value,
+    Status => sensorLimitStatus_CH1
+);
 
-// check limitation
-mySensorTypeCheck( SensorType := SENSORTYPE_CH1  , SensorTypePre :=  SENSORTYPE_CH1_pre , reset =>ctlp_stage   ); // auto reset
-mySensorChk( temperature := ctlp_PV  , sensorType := SENSORTYPE_CH1   , temperatureTopLimit => mySensorPeakH_value  , temperatureBtmLimit =>mySensorPeakL_value   );
-mySVChk( temperature :=ctlp_SV   , sensorType := SENSORTYPE_CH1  , temperatureTopLimit =>mySensorPeakH_value   , temperatureBtmLimit => mySensorPeakL_value  );
+// Keep raw error information and range validity separate from the PV.
+sensorInputValid_CH1 := FALSE;
+sensorInputStatus_CH1 := 0;
+IF NOT sensorRawValid_CH1 THEN
+    sensorInputStatus_CH1 := 1;
+ELSIF sensorLimitStatus_CH1 <> 0 THEN
+    sensorInputStatus_CH1 := 2;
+ELSIF (sensorRawPV_CH1 < mySensorPeakL_value) OR (sensorRawPV_CH1 > mySensorPeakH_value) THEN
+    sensorInputStatus_CH1 := 4;
+ELSE
+    // Seed the filter from the first valid sample after startup, fault or type change.
+    IF (NOT sensorFilterReady_CH1) OR sensorConfigChanged_CH1 THEN
+        sensorValue_pre := sensorRawPV_CH1;
+        sensorPV_candidate_CH1 := sensorRawPV_CH1;
+    ELSE
+        FN_sensorLPF(
+            sensorValueNewIn := sensorRawPV_CH1,
+            sensorValue_pre := sensorValue_pre,
+            sensorLPF_alpha := sensorLPF_alpha,
+            sensorLPF_ValueCal => sensorPV_candidate_CH1
+        );
+    END_IF;
+    IF (sensorPV_candidate_CH1 < mySensorPeakL_value) OR (sensorPV_candidate_CH1 > mySensorPeakH_value) THEN
+        sensorInputStatus_CH1 := 5;
+    ELSE
+        ctlp_PV := sensorPV_candidate_CH1;
+        sensorInputValid_CH1 := TRUE;
+        sensorFilterReady_CH1 := TRUE;
+    END_IF;
+END_IF;
 
-// check Error
-mySensorErrorChk( sensorValue := PV_CH1  , stage =>  ctlp_stage );
+IF NOT sensorInputValid_CH1 THEN
+    sensorFilterReady_CH1 := FALSE;
+END_IF;
 
+// L05 owns all reset, stop and system-mode decisions.
+sensorTransitionBlock_CH1 := FALSE;
+IF sensorConfigChanged_CH1 THEN
+    // A new sensor type requires a fresh explicit start and AT.
+    AT_ok := 0;
+    sensorTransitionBlock_CH1 := TRUE;
+END_IF;
+
+IF NOT sensorInputValid_CH1 THEN
+    // Do not release an already-latched overtemperature state on invalid data.
+    IF systemMode <> 3 THEN
+        systemMode := 2;
+    END_IF;
+    sensorTransitionBlock_CH1 := TRUE;
+ELSIF systemMode = 2 THEN
+    // Recovery is never an automatic restart.
+    systemMode := 1;
+    sensorTransitionBlock_CH1 := TRUE;
+END_IF;
+
+IF sensorTransitionBlock_CH1 OR (systemMode <> 1) THEN
+    ctlp_runStop := 0;
+    ctlp_stage := 1;
+    re_At := 0;
+    ctlp_MV1 := 0;
+    ctlp_MV2 := 0;
+END_IF;
+
+controlScanPermit := sensorInputValid_CH1 AND (systemMode = 1) AND (NOT sensorTransitionBlock_CH1);
+
+// SV is a configuration value; clamp it when the sensor range is known.
+// Never clamp the raw PV to make a bad measurement look valid.
+IF sensorLimitStatus_CH1 = 0 THEN
+    FN_MAX_min(value := ctlp_SV, value_max := mySensorPeakH_value, value_min := mySensorPeakL_value);
+END_IF;
 
 //---process re-AT act--------------------//
-IF re_At = 1 THEN
+IF controlScanPermit AND (re_At = 1) THEN
 
 		IF ctlp_runStop = 0 THEN
 			ctlp_runStop := 1;
@@ -42,7 +121,7 @@ END_IF;
 //ctlp_runStop=1 控制模式啟動或停止
 //AT_ok =0 , 先AT一次 可自行重複進入
 //ctlp_stage=1,啟動該功能塊
-IF systemMode = 1 THEN
+IF controlScanPermit THEN
 
 	IF ctlp_runStop = 1 THEN // Run
 	
@@ -124,6 +203,7 @@ IF systemMode = 1 THEN
 			
 			
 	ELSIF ctlp_runStop=3 THEN			
+		ctlp_MV2 := 0; // Ctest has no cooling result
 		myCtest(
 			C_test_stage := ctlp_stage , 
 			C_test_count := ctlp_test_count, 
@@ -140,10 +220,15 @@ IF systemMode = 1 THEN
 					
 	ELSE
 		ctlp_MV1:=0 ;
+		ctlp_MV2:=0 ;
 	END_IF; // ctlp_runStop
-END_IF; // systemMode
+ELSE
+    ctlp_MV1 := 0;
+    ctlp_MV2 := 0;
+END_IF; // controlScanPermit
 	
 		
+IF sensorInputValid_CH1 THEN
 //2..1 --- alarm  	// --------------------------------------------------------------------------------//
 //check by sensor
 FN_MAX_min( value :=  myAlarmH_value , value_max := mySensorPeakH_value  , value_min := mySensorPeakL_value  );
@@ -176,55 +261,33 @@ myAlarm(
 		logic_resultOut_rev := 0   , 
 		logic_result =>  mylogic1_result );
 		
-//2..3--- App_systemEvent	// -------------------------------------------------------------------------------//
-	
-// detect sense Error
-IF  ctlp_PV <= -32700 THEN  //  error code : 0x8001/0x8002..... => -32768....
-	//切進基本防護
-	systemMode := 2 ;
-	
+END_IF; // valid sensor for Alarm / Logic
+
+//2.3 L05 APP_SystemEvent / TaskDelegate
+// Existing alarm-based overtemperature trigger retained; no cooling hardware connected.
+IF systemMode = 3 THEN
+    // Latched protection, including the scan that recovers. Never restart automatically.
+    ctlp_MV1 := 0;
+    ctlp_MV2 := 0;
+    ctlp_runStop := 0;
+    ctlp_stage := 1;
+    re_At := 0;
+    IF sensorInputValid_CH1 AND (NOT sensorTransitionBlock_CH1) AND (sensorRawPV_CH1 < 350) AND (ctlp_PV < 350) AND (ctlp_DO = 0) THEN
+        systemMode := 1;
+        ctlp_MV_fan := 0;
+    ELSE
+        ctlp_MV_fan := 999; // diagnostic only: CH2 remains disconnected
+    END_IF;
+ELSIF sensorInputValid_CH1 AND (systemMode = 1) AND (ctlp_MV1 > 0) AND (ctlp_DO = 1) THEN
+    // Detect and stop in the same scan, even if the PV is below the release threshold.
+    systemMode := 3;
+    ctlp_MV1 := 0;
+    ctlp_MV2 := 0;
+    ctlp_runStop := 0;
+    ctlp_stage := 1;
+    re_At := 0;
+    ctlp_MV_fan := 999; // diagnostic only
 END_IF;
-
-// 偵測超溫
-IF ctlp_MV1 >  0 THEN
-	IF ctlp_DO =1 THEN // 使用Alarm輸出
-		//切進進階防護
-		systemMode := 3 ;
-	END_IF;
-END_IF;
-
-
-//2..4--- App_systemTaskDelegate	// -------------------------------------------------------------------------------//
-IF systemMode = 2 THEN	
-		//基本防護：Sensor 斷線 + 關閉輸出 (錯誤處理)
-		IF  ctlp_PV > -32700 THEN// recover 再連線上
-			// 停止控制
-			ctlp_runStop:= 0; 
-			 // 切回控制模式
-			systemMode:= 1; // control mode 
-			ctlp_stage:=1 ;  // init controller 
-		ELSE		
-			//關閉輸出
-			ctlp_MV1:=0;
-		END_IF;
-		
-ELSIF systemMode = 3 THEN	
-		//進階防護：超溫 + 加熱狀態 (ALM + MV >0 + LOGIC含延時) → 運作停止 + 關閉輸出 + 風扇運轉直到溫度降下來	
-		IF ctlp_PV < 350 THEN // 低於 室溫 35.0 當解除條件
-			//關閉風扇
-			ctlp_MV_fan:= 0;
-			//切回控制模式
-			systemMode:= 1; // control mode 
-			ctlp_stage:=1 ;  // init controller 
-		ELSE
-			//關閉輸出 
-			ctlp_MV1:= 0;
-			//風扇運轉
-			ctlp_MV_fan:= 999;
-		END_IF;
-	
-END_IF;
-
 
 //DO  //selectable 
 DO_PIN := UINT_TO_INT(mylogic1_result) ; // 使用邏輯結果輸出外部實體腳位
@@ -251,8 +314,10 @@ FN_outPWM_K(
     Status => pwmCH1_status
 );
 
-// Preserve the legacy positive-MV output policy in this phase.
-pwmCH1_enable := (ctlp_MV1 > 0) AND (pwmCH1_status = 0);
+// Independent final gate: deny heating on an invalid or transition scan.
+pwmCH1_enable := controlScanPermit AND sensorInputValid_CH1 AND (systemMode = 1)
+    AND ((ctlp_runStop = 1) OR (ctlp_runStop = 3))
+    AND (ctlp_MV1 > 0) AND (pwmCH1_status = 0);
 myPWM_Output_CH1(
     PWM_IN := pwmCH1_request,
     outputEnable := pwmCH1_enable,

@@ -1,4 +1,7 @@
 Class,Identifiers,Address,Type,Initial Value,Comment
-VAR_INPUT,sensotType,,UINT,,
-VAR_IN_OUT,PV,,INT,,
-VAR_OUTPUT,dataValid,,BOOL,,
+VAR_INPUT,PV_IN,,INT,0,Unmodified external PV word
+VAR_INPUT,sensorType_IN,,UINT,0,External sensor type
+VAR_OUTPUT,PV_OUT,,INT,0,Raw snapshot including fault code
+VAR_OUTPUT,sensorType_OUT,,UINT,0,Sensor type snapshot
+VAR_OUTPUT,dataValid,,BOOL,FALSE,Raw word is not a reserved error code
+VAR_OUTPUT,Status,,UINT,1,0 raw word valid / 1 raw sensor error

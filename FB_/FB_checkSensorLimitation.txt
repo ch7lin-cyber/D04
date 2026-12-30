@@ -1,23 +1,18 @@
+// L04: range lookup in 0.1 degC, no global access and no clipping.
+// Known K/J/T codes and physical limits are from the original table.
+temperatureTopLimit := 0;
+temperatureBtmLimit := 0;
+Status := 0;
 
-
-CASE sensorType OF
-	0:
-		temperatureTopLimit := K_type[1];
-		temperatureBtmLimit := K_type[0];
-	2:
-		temperatureTopLimit := J_type[1];
-		temperatureBtmLimit := J_type[0];
-	3:
-		temperatureTopLimit := T_type[1];
-		temperatureBtmLimit := T_type[0];
+IF sensorType = 0 THEN
+    temperatureTopLimit := 13000;
+    temperatureBtmLimit := -2000;
+ELSIF sensorType = 2 THEN
+    temperatureTopLimit := 12000;
+    temperatureBtmLimit := -1000;
+ELSIF sensorType = 3 THEN
+    temperatureTopLimit := 4000;
+    temperatureBtmLimit := -2000;
 ELSE
-		temperatureTopLimit := K_type[1];
-		temperatureBtmLimit := K_type[0];
-END_CASE;
-
-IF temperature > temperatureTopLimit THEN
-	 temperature := temperatureTopLimit ;
-ELSIF temperature < temperatureBtmLimit THEN
-	 temperature := temperatureBtmLimit ;
-	 
+    Status := 1;
 END_IF;

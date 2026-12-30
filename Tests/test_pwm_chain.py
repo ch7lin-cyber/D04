@@ -83,8 +83,14 @@ def expression(src, env):
         if isinstance(n, ast.BoolOp):
             return (all if isinstance(n.op, ast.And) else any)(ev(v) for v in n.values)
         if isinstance(n, ast.Call) and isinstance(n.func, ast.Name):
-            if n.func.id in ("INT_TO_DINT", "DINT_TO_INT") and not n.args and len(n.keywords) == 1 and n.keywords[0].arg == "x":
-                return checked(ev(n.keywords[0].value), "INT" if n.func.id == "DINT_TO_INT" else "DINT")
+            if n.func.id in ("INT_TO_DINT", "DINT_TO_INT", "UINT_TO_INT", "INT_TO_UINT"):
+                if not n.args and len(n.keywords) == 1 and n.keywords[0].arg == "x":
+                    value = ev(n.keywords[0].value)
+                elif len(n.args) == 1 and not n.keywords:
+                    value = ev(n.args[0])
+                else:
+                    raise AssertionError("Unsupported conversion call")
+                return checked(value, n.func.id.split("_TO_")[1])
         raise AssertionError(f"Unsupported expression: {ast.dump(n)}")
     return ev(node)
 
@@ -133,16 +139,18 @@ def parse(src):
 
 
 class Program:
-    def __init__(self, csv_path, st_path, tail=False):
+    def __init__(self, csv_path, st_path, tail=False, include_globals=False):
         self.decls = rows(csv_path)
         text = (ROOT / st_path).read_text(encoding="utf-8")
         if tail:
             assert text.count(MARKER) == 1
             text = text[text.index(MARKER):]
+        if tail or include_globals:
             self.decls.update(rows("all_globle.csv"))
         self.code = parse(text)
         self.inputs = {k for k,v in self.decls.items() if v["Class"] == "VAR_INPUT"}
         self.outputs = {k for k,v in self.decls.items() if v["Class"] == "VAR_OUTPUT"}
+        self.inouts = {k for k,v in self.decls.items() if v["Class"] == "VAR_IN_OUT"}
 
     def run(self, values, calls=None):
         env = defaults(self.decls)
@@ -169,7 +177,7 @@ class Program:
                 if not m or not calls or m[1] not in calls:
                     raise AssertionError(f"Unsupported statement: {value}")
                 target = calls[m[1]]
-                args, dest = {}, {}
+                args, dest, inout_dest = {}, {}, {}
                 for part in m[2].split(","):
                     pin = re.fullmatch(r"\s*(\w+)\s*(:=|=>)\s*(.*?)\s*", part, re.S)
                     if not pin:
@@ -178,13 +186,17 @@ class Program:
                     if direction == ":=":
                         assert key not in args
                         args[key] = expression(val, env)
+                        if key in target.inouts:
+                            if not re.fullmatch(r"\w+", val):
+                                raise AssertionError(f"VAR_IN_OUT requires variable: {val}")
+                            inout_dest[key] = val
                     else:
                         assert key not in dest
                         dest[key] = val
-                assert set(args) == target.inputs, (m[1], args, target.inputs)
+                assert set(args) == target.inputs | target.inouts, (m[1], args, target.inputs, target.inouts)
                 assert set(dest) == target.outputs, (m[1], dest, target.outputs)
                 output = target.run(args)
-                for name, variable in dest.items():
+                for name, variable in (dest | inout_dest).items():
                     assign(variable, output[name])
         execute(self.code)
         return env
@@ -264,7 +276,9 @@ class TestOutputService(unittest.TestCase):
 
 class TestL05Wiring(unittest.TestCase):
     def scan(self, **values):
-        return APP.run({"ctlp_MV1_H":800,"ctlp_MV2_H":1000,**values},CALLS)
+        return APP.run({"ctlp_MV1_H":800,"ctlp_MV2_H":1000,
+                        "controlScanPermit":True,"sensorInputValid_CH1":True,
+                        "systemMode":1,"ctlp_runStop":1,**values},CALLS)
 
     def test_cooling_request_and_ch1_mirror(self):
         out=self.scan(ctlp_MV1=500,ctlp_MV2=650)

@@ -1,3 +1,11 @@
-//check 
-
-dataValid:=1;
+// L03: snapshot external data without modifying its value or the global I/O.
+// The existing device contract reserves signed PV <= -32700 for errors.
+// Sensor type support / engineering range and freshness are separate checks.
+PV_OUT := PV_IN;
+sensorType_OUT := sensorType_IN;
+dataValid := FALSE;
+Status := 1;
+IF PV_OUT > -32700 THEN
+    dataValid := TRUE;
+    Status := 0;
+END_IF;
