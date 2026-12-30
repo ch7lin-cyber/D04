@@ -111,3 +111,14 @@ VAR,sensorPV_candidate_CH1,,INT,0,Current candidate PV after LPF
 VAR,sensorTransitionBlock_CH1,,BOOL,FALSE,Prevent control during type change or recovery
 VAR,controlScanPermit,,BOOL,FALSE,L05 permission latched before control
 VAR,sensorConfigChanged_CH1,,BOOL,FALSE,Sensor configuration changed (type)
+VAR,alarmResultValid,,BOOL,FALSE,Current valid binary Alarm result
+VAR,logicResultValid,,BOOL,FALSE,Current valid 4-bit Logic result
+VAR,doSourceSelect,,UINT,0,0 Logic / 1 Alarm
+VAR,doSensorFaultMask,,INT,0,Sensor fault output mask (0..15)
+VAR,doProtectionOverrideEnable,,BOOL,FALSE,Enable explicit latched protection mask
+VAR,doProtectionMask,,INT,1,Explicit protection output mask (0..15)
+VAR,doRequest,,INT,0,L05 requested 4-bit output mask
+VAR,doOutputEnable,,BOOL,FALSE,L05 output permission
+VAR,doDecisionReason,,UINT,4,0 Logic / 1 Alarm / 2 sensor fault / 3 protection / 4 source / 5 alarm / 6 logic / 7 mode
+VAR,doOutputStatus,,UINT,1,L03 mapping status
+VAR,myDO_Output,,SVC_DO_Output,,L03 DO[0..3] service instance

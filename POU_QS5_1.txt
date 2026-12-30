@@ -228,6 +228,9 @@ ELSE
 END_IF; // controlScanPermit
 	
 		
+//2.1 L05 APP_AlarmLogic: only publish current, checked results.
+alarmResultValid := FALSE;
+logicResultValid := FALSE;
 IF sensorInputValid_CH1 THEN
 //2..1 --- alarm  	// --------------------------------------------------------------------------------//
 //check by sensor
@@ -247,8 +250,11 @@ myAlarm(
 	alarmOutput => ctlp_DO  );
 	
 
-//2..1 --- Logic  	// --------------------------------------------------------------------------------//
-	myLogic( 
+// Alarm is a binary result in this POU (used as 0/1 by the protection logic).
+alarmResultValid := (ctlp_DO = 0) OR (ctlp_DO = 1);
+// Do not cast an unexpected signed Alarm result to UINT or call Logic with it.
+IF alarmResultValid THEN
+    myLogic( 
 		input1 := INT_TO_UINT( x :=  ctlp_DO)  , 
 		input2 :=  1 , 
 		input3 :=  1 , 
@@ -260,8 +266,20 @@ myAlarm(
 		logic_type :=  1 , 
 		logic_resultOut_rev := 0   , 
 		logic_result =>  mylogic1_result );
-		
+    logicResultValid := mylogic1_result <= 15;
+END_IF; // valid Alarm
+
 END_IF; // valid sensor for Alarm / Logic
+
+// An invalid current Alarm result cannot provide the existing heat protection.
+IF sensorInputValid_CH1 AND (NOT alarmResultValid) THEN
+    controlScanPermit := FALSE;
+    ctlp_runStop := 0;
+    ctlp_stage := 1;
+    re_At := 0;
+    ctlp_MV1 := 0;
+    ctlp_MV2 := 0;
+END_IF;
 
 //2.3 L05 APP_SystemEvent / TaskDelegate
 // Existing alarm-based overtemperature trigger retained; no cooling hardware connected.
@@ -289,12 +307,46 @@ ELSIF sensorInputValid_CH1 AND (systemMode = 1) AND (ctlp_MV1 > 0) AND (ctlp_DO 
     ctlp_MV_fan := 999; // diagnostic only
 END_IF;
 
-//DO  //selectable 
-DO_PIN := UINT_TO_INT(mylogic1_result) ; // 使用邏輯結果輸出外部實體腳位
-//DO_PIN :=ctlp_DO ; // 使用ALARM結果輸出外部實體腳位
+//2.4 L05 APP_DO_Output: select current command, then map via L03.
+// A latched protection override, if enabled, takes precedence over sensor fault.
+// Default: preserve the selected Alarm/Logic route on valid PV in protection.
+doRequest := 0;
+doOutputEnable := FALSE;
+doDecisionReason := 4;
 
+IF (systemMode = 3) AND doProtectionOverrideEnable THEN
+    doRequest := doProtectionMask;
+    doOutputEnable := TRUE;
+    doDecisionReason := 3;
+ELSIF NOT sensorInputValid_CH1 THEN
+    doRequest := doSensorFaultMask;
+    doOutputEnable := TRUE;
+    doDecisionReason := 2;
+ELSIF (systemMode <> 1) AND (systemMode <> 3) THEN
+    doDecisionReason := 7;
+ELSIF NOT alarmResultValid THEN
+    doDecisionReason := 5;
+ELSIF doSourceSelect = 0 THEN
+    IF logicResultValid THEN
+        // Range checked before UINT_TO_INT, so the conversion is lossless.
+        doRequest := UINT_TO_INT(mylogic1_result);
+        doOutputEnable := TRUE;
+        doDecisionReason := 0;
+    ELSE
+        doDecisionReason := 6;
+    END_IF;
+ELSIF doSourceSelect = 1 THEN
+    doRequest := ctlp_DO;
+    doOutputEnable := TRUE;
+    doDecisionReason := 1;
+END_IF;
 
-	
+myDO_Output(
+    DO_IN := doRequest,
+    outputEnable := doOutputEnable,
+    DO_OUT => DO_PIN,
+    Status => doOutputStatus
+);
 
 //3. Output PWM - L05 assembly (L04 calculation -> L03 mapping)
 // Each channel is evaluated every scan. Save the final mapped value,

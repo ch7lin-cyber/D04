@@ -1,4 +1,5 @@
 Class,Identifiers,Address,Type,Initial Value,Comment
-VAR_INPUT,DO_IN,,INT,,Requested digital output bit mask
+VAR_INPUT,DO_IN,,INT,0,Requested 4-bit digital output mask (0..15)
 VAR_INPUT,outputEnable,,BOOL,FALSE,Output permission from L05
-VAR_OUTPUT,DO_OUT,,INT,0,Mapped digital output bit mask
+VAR_OUTPUT,DO_OUT,,INT,0,Mapped digital output mask
+VAR_OUTPUT,Status,,UINT,1,0 mapped / 1 disabled / 2 invalid mask

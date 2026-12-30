@@ -12,6 +12,7 @@ AI = Program("SVC_AnalogInput.csv", "SVC_AnalogInput.txt")
 RANGE = Program("FB_/FB_checkSensorLimitation.CSV", "FB_/FB_checkSensorLimitation.txt")
 TYPE = Program("FB_/FB_sensorTypeCheck.CSV", "FB_/FB_sensorTypeCheck.txt")
 CLAMP = Program("FN/FN_MAX_min.CSV", "FN/FN_MAX_min.txt")
+DO = Program("SVC_DO_Output.csv", "SVC_DO_Output.txt")
 APP = Program("POU_QS5_1.CSV", "POU_QS5_1.txt", include_globals=True)
 
 
@@ -36,13 +37,15 @@ class ScanHarness:
         self.env = {}
         self.calls = []
         self.alarm = 0
+        self.logic_override = None
         self.pid_mv = 500
         self.at_mv = 400
         self.filter_override = None
         self.at_finished = False
         self.blocks = {**PWM_CALLS,
                        "myAnalogInput_CH1": AI, "mySensorChk": RANGE,
-                       "mySensorTypeCheck": TYPE, "FN_MAX_min": CLAMP}
+                       "mySensorTypeCheck": TYPE, "FN_MAX_min": CLAMP,
+                       "myDO_Output": DO}
         self.install_stubs()
 
     def stub(self, name, inputs, outputs, inouts, handler):
@@ -72,7 +75,7 @@ class ScanHarness:
                   lambda a: {"alarmPeakH":a["PV"],"alarmPeakL":a["PV"],"alarmOutput":self.alarm})
         self.stub("myLogic",
                   "input1 input2 input3 input4 input1_revEN input2_revEN input3_revEN input4_revEN logic_type logic_resultOut_rev",
-                  "logic_result", "", lambda a: {"logic_result":a["input1"]})
+                  "logic_result", "", lambda a: {"logic_result":a["input1"] if self.logic_override is None else self.logic_override})
 
     def filter(self, args):
         # Test double only: intentional average makes a raw error potentially

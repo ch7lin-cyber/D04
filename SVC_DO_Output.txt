@@ -1,7 +1,12 @@
-// L03 - Digital output service (DO[0..3])
-// L05 determines output permission.
-IF outputEnable AND (DO_IN >= 0) AND (DO_IN <= 15) THEN
-    DO_OUT := DO_IN;
-ELSE
-    DO_OUT := 0;
+// L03: map a 4-bit command after L05 decision. No Alarm or system-mode policy.
+// A software mask of zero is not a guarantee of physical output polarity.
+DO_OUT := 0;
+Status := 1;
+IF outputEnable THEN
+    IF (DO_IN >= 0) AND (DO_IN <= 15) THEN
+        DO_OUT := DO_IN;
+        Status := 0;
+    ELSE
+        Status := 2;
+    END_IF;
 END_IF;
