@@ -1,0 +1,7 @@
+// L03 - Digital output service (DO[0..3])
+// L05 determines output permission.
+IF outputEnable AND (DO_IN >= 0) AND (DO_IN <= 15) THEN
+    DO_OUT := DO_IN;
+ELSE
+    DO_OUT := 0;
+END_IF;

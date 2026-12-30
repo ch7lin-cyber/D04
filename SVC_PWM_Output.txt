@@ -1,0 +1,11 @@
+// L03 - PWM output service (0..1000)
+// L05 determines output permission.
+IF NOT outputEnable OR (MV <= 0) OR (MV_L < 0) OR (MV_H > 1000) OR (MV_L > MV_H) THEN
+    MV_OUT := 0;
+ELSIF MV > MV_H THEN
+    MV_OUT := MV_H;
+ELSIF MV < MV_L THEN
+    MV_OUT := MV_L;
+ELSE
+    MV_OUT := MV;
+END_IF;

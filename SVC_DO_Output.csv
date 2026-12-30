@@ -1,0 +1,4 @@
+Class,Identifiers,Address,Type,Initial Value,Comment
+VAR_INPUT,DO_IN,,INT,,Requested digital output bit mask
+VAR_INPUT,outputEnable,,BOOL,FALSE,Output permission from L05
+VAR_OUTPUT,DO_OUT,,INT,0,Mapped digital output bit mask
