@@ -1,6 +1,4 @@
 Class,Identifiers,Address,Type,Initial Value,Comment
-VAR_INPUT,MV,,INT,,Requested PWM output
-VAR_INPUT,MV_H,,INT,1000,Upper limit
-VAR_INPUT,MV_L,,INT,0,Lower limit
-VAR_INPUT,outputEnable,,BOOL,FALSE,Output permission from L05
-VAR_OUTPUT,MV_OUT,,INT,0,Mapped PWM output
+VAR_INPUT,PWM_IN,,INT,0,Calculated PWM request (0..1000)
+VAR_INPUT,outputEnable,,BOOL,FALSE,Permission from L05
+VAR_OUTPUT,PWM_OUT,,INT,0,Final mapped PWM output

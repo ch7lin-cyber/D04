@@ -1,12 +1,19 @@
 Class,Identifiers,Address,Type,Initial Value,Comment
-VAR_INPUT,input_value,,INT,,input value
-VAR_INPUT,input_MAX,,INT,,
-VAR_INPUT,input_min,,INT,,
-VAR_INPUT,input_pwm_MAX,,INT,,PWM MAX
-VAR_INPUT,input_pwm_min,,INT,,PWM minimum
-VAR_IN_OUT,output_pwm,,INT,,
-VAR_IN_OUT,output_pwm_pre,,INT,,
-VAR,cnt_a,,INT,,
-VAR,cnt_b,,INT,,
-VAR,output_pwm_count,,INT,,
-VAR_INPUT,stepPWM_enable,,BOOL,,
+VAR_INPUT,MV_IN,,INT,0,Control request
+VAR_INPUT,MV_MAX,,INT,1000,Input upper limit
+VAR_INPUT,MV_MIN,,INT,0,Input lower limit
+VAR_INPUT,PWM_MAX,,INT,1000,PWM upper limit (0..1000)
+VAR_INPUT,PWM_MIN,,INT,0,PWM lower limit (0..1000)
+VAR_INPUT,PWM_PRE,,INT,0,Previous mapped output from L05
+VAR_INPUT,StepEnable,,BOOL,FALSE,Enable step limiting
+VAR_INPUT,StepSize,,INT,100,Maximum change per call when enabled
+VAR_OUTPUT,PWM_OUT,,INT,0,Calculated PWM request
+VAR_OUTPUT,Status,,UINT,0,0 OK / 1 invalid MV range / 2 invalid PWM range / 3 invalid step size
+VAR,mv_clamped,,DINT,,
+VAR,mv_span,,DINT,,
+VAR,pwm_span,,DINT,,
+VAR,pwm_target,,DINT,,
+VAR,pwm_result,,DINT,,
+VAR,pwm_delta,,DINT,,
+VAR,pwm_previous,,DINT,,
+VAR,pwm_step,,DINT,,

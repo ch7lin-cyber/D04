@@ -233,21 +233,59 @@ DO_PIN := UINT_TO_INT(mylogic1_result) ; // 使用邏輯結果輸出外部實體
 
 	
 
-//-Out put 輸出PWM------->
-//3. Output PWM[%]
-// pwm out  Limit
-IF ctlp_MV1 > 0 THEN	
-	   //FN_outPWM_K(input value, input MAX,input min, out MAX, out min , Out , out_pre , stemPWM_enable);
-		FN_outPWM_K( ctlp_MV1 , 1000 ,0 , ctlp_MV1_H , ctlp_MV1_L  , MV_CH1 ,MV_CH1_pre, 0 ) ;
-ELSE
-		MV_CH1 := 0 ;
-END_IF;
+//3. Output PWM - L05 assembly (L04 calculation -> L03 mapping)
+// Each channel is evaluated every scan. Save the final mapped value,
+// not the calculation request, as the next scan's PWM_PRE.
 
-// pwm out  Limit // For fan uses
-IF ctlp_MV2 > 0 THEN	
-		FN_outPWM_K( ctlp_MV2 , 1000 ,0 , ctlp_MV2_H , ctlp_MV2_L  , MV_CH2 ,MV_CH2_pre, 0 ) ;
-ELSE
-		MV_CH2 := 0 ;
-END_IF;
+// CH1
+FN_outPWM_K(
+    MV_IN := ctlp_MV1,
+    MV_MAX := 1000,
+    MV_MIN := 0,
+    PWM_MAX := ctlp_MV1_H,
+    PWM_MIN := ctlp_MV1_L,
+    PWM_PRE := MV_CH1_pre,
+    StepEnable := pwmCH1_stepEnable,
+    StepSize := pwmCH1_stepSize,
+    PWM_OUT => pwmCH1_request,
+    Status => pwmCH1_status
+);
 
-MV_CH9:= MV_CH1;
+// Preserve the legacy positive-MV output policy in this phase.
+pwmCH1_enable := (ctlp_MV1 > 0) AND (pwmCH1_status = 0);
+myPWM_Output_CH1(
+    PWM_IN := pwmCH1_request,
+    outputEnable := pwmCH1_enable,
+    PWM_OUT => MV_CH1
+);
+MV_CH1_pre := MV_CH1;
+
+// CH2
+FN_outPWM_K(
+    MV_IN := ctlp_MV2,
+    MV_MAX := 1000,
+    MV_MIN := 0,
+    PWM_MAX := ctlp_MV2_H,
+    PWM_MIN := ctlp_MV2_L,
+    PWM_PRE := MV_CH2_pre,
+    StepEnable := pwmCH2_stepEnable,
+    StepSize := pwmCH2_stepSize,
+    PWM_OUT => pwmCH2_request,
+    Status => pwmCH2_status
+);
+
+// Preserve the legacy positive-MV output policy in this phase.
+pwmCH2_enable := (ctlp_MV2 > 0) AND (pwmCH2_status = 0);
+myPWM_Output_CH2(
+    PWM_IN := pwmCH2_request,
+    outputEnable := pwmCH2_enable,
+    PWM_OUT => MV_CH2
+);
+MV_CH2_pre := MV_CH2;
+
+// CH9 mirrors the final mapped CH1 command.
+myPWM_Output_CH9(
+    PWM_IN := MV_CH1,
+    outputEnable := pwmCH1_enable,
+    PWM_OUT => MV_CH9
+);

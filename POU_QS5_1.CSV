@@ -14,7 +14,7 @@ VAR,ctlp_PID_TD_reset,,INT,,1:reset TD
 VAR,ctlp_MV1,,INT,0,control MV 
 VAR,ctlp_MV1_H,,INT,1000,MV1 max value
 VAR,ctlp_MV1_L,,INT,0,MV1 min value
-VAR,MV_CH1_pre,,INT,1,for MV calculate
+VAR,MV_CH1_pre,,INT,0,Previous final mapped PWM
 VAR,sensorLPF_alpha,,INT,1,0:weak~9:strong
 VAR,sensorValue_pre,,INT,,
 VAR,myDELTA_DT_PID_FB,,DL_SSM_CTRL_LIB.FB_PID_FB_CONTROL,,
@@ -60,7 +60,7 @@ VAR,systemMode,,UINT,1,"1.control mode
 3. over temperature mode"
 VAR,myAlarmH_value,,INT,1750,alarm value high
 VAR,myAlarmL_value,,INT,100,alarm value low
-VAR,MV_CH2_pre,,INT,1,for MV calculate
+VAR,MV_CH2_pre,,INT,0,Previous final mapped PWM
 VAR,myAlarmMode,,INT,5,
 VAR,myAlarmPeakH_value,,INT,,Alarm peak value high
 VAR,myAlarmPeakL_value,,INT,,Alarm peak value low
@@ -84,3 +84,16 @@ VAR,mySensorPeakH_value,,INT,,
 VAR,mySensorPeakL_value,,INT,,
 VAR,mySensorTypeCheck,,FB_sensorTypeCheck,,
 VAR,mySensorErrorChk,,FB_sensorErrorCheck,,
+VAR,pwmCH1_request,,INT,0,L04 calculated PWM request
+VAR,pwmCH1_status,,UINT,0,L04 calculation status
+VAR,pwmCH1_enable,,BOOL,FALSE,L05 PWM output permission
+VAR,pwmCH1_stepEnable,,BOOL,FALSE,Enable step PWM
+VAR,pwmCH1_stepSize,,INT,100,PWM change per call (0.1 percent units)
+VAR,myPWM_Output_CH1,,SVC_PWM_Output,,L03 PWM service instance
+VAR,pwmCH2_request,,INT,0,L04 calculated PWM request
+VAR,pwmCH2_status,,UINT,0,L04 calculation status
+VAR,pwmCH2_enable,,BOOL,FALSE,L05 PWM output permission
+VAR,pwmCH2_stepEnable,,BOOL,FALSE,Enable step PWM
+VAR,pwmCH2_stepSize,,INT,100,PWM change per call (0.1 percent units)
+VAR,myPWM_Output_CH2,,SVC_PWM_Output,,L03 PWM service instance
+VAR,myPWM_Output_CH9,,SVC_PWM_Output,,L03 mirror of CH1

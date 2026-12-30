@@ -1,32 +1,49 @@
+// L04 - Stateless linear PWM mapping.
+// PWM 0..1000 corresponds to 0..100.0 percent.
+// No global I/O or system state access. No output permission decision.
+PWM_OUT := 0;
+Status := 0;
 
-IF input_value < input_min THEN
-	    input_value := input_min  ;
-	ELSIF input_value > input_MAX THEN
-        input_value := input_MAX  ;
-END_IF;
-
-cnt_a:=( input_pwm_MAX - input_pwm_min ) / ( input_MAX - input_min ) ;
-
-cnt_b:= input_pwm_MAX - (cnt_a * input_MAX);
-
-output_pwm_count:= cnt_a * input_value+cnt_b ; 
-
-IF stepPWM_enable=1 THEN
-	IF output_pwm_count > output_pwm_pre THEN
-	      output_pwm_pre:= output_pwm_pre +100;
-	ELSIF  output_pwm_count < output_pwm_pre THEN
-		  output_pwm_pre:= output_pwm_pre -100;
-	END_IF;
+IF MV_MAX <= MV_MIN THEN
+    Status := 1;
+ELSIF (PWM_MIN < 0) OR (PWM_MAX > 1000) OR (PWM_MAX < PWM_MIN) THEN
+    Status := 2;
+ELSIF StepEnable AND (StepSize <= 0) THEN
+    Status := 3;
 ELSE
-	output_pwm_pre := output_pwm_count;
+    // Convert to DINT before subtracting or multiplying.
+    mv_clamped := INT_TO_DINT(x := MV_IN);
+    IF MV_IN < MV_MIN THEN
+        mv_clamped := INT_TO_DINT(x := MV_MIN);
+    ELSIF MV_IN > MV_MAX THEN
+        mv_clamped := INT_TO_DINT(x := MV_MAX);
+    END_IF;
+
+    mv_span := INT_TO_DINT(x := MV_MAX) - INT_TO_DINT(x := MV_MIN);
+    pwm_span := INT_TO_DINT(x := PWM_MAX) - INT_TO_DINT(x := PWM_MIN);
+    pwm_target := INT_TO_DINT(x := PWM_MIN)
+        + ((mv_clamped - INT_TO_DINT(x := MV_MIN)) * pwm_span) / mv_span;
+
+    pwm_result := pwm_target;
+
+    IF StepEnable THEN
+        pwm_previous := INT_TO_DINT(x := PWM_PRE);
+        pwm_step := INT_TO_DINT(x := StepSize);
+        pwm_delta := pwm_target - pwm_previous;
+
+        IF pwm_delta > pwm_step THEN
+            pwm_result := pwm_previous + pwm_step;
+        ELSIF pwm_delta < -pwm_step THEN
+            pwm_result := pwm_previous - pwm_step;
+        END_IF;
+    END_IF;
+
+    // Hard output bounds take priority over the step limit.
+    IF pwm_result < INT_TO_DINT(x := PWM_MIN) THEN
+        pwm_result := INT_TO_DINT(x := PWM_MIN);
+    ELSIF pwm_result > INT_TO_DINT(x := PWM_MAX) THEN
+        pwm_result := INT_TO_DINT(x := PWM_MAX);
+    END_IF;
+
+    PWM_OUT := DL_Corner.DINT_TO_INT(x := pwm_result);
 END_IF;
-
-output_pwm:= output_pwm_pre ;
-
-//--------check PWM max & min ------------------------------------//
-IF output_pwm < input_pwm_min THEN
-	    output_pwm := input_pwm_min  ;
-	ELSIF output_pwm > input_pwm_MAX THEN
-	    output_pwm := input_pwm_MAX  ;
-END_IF;
-
