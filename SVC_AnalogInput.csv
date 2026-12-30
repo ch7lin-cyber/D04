@@ -1,0 +1,4 @@
+Class,Identifiers,Address,Type,Initial Value,Comment
+VAR_INPUT,sensotType,,UINT,,
+VAR_IN_OUT,PV,,INT,,
+VAR_OUTPUT,dataValid,,BOOL,,
