@@ -1,0 +1,4 @@
+Class,Identifiers,Address,Type,Initial Value,Comment
+VAR_INPUT,channel,,UINT,,
+VAR_INPUT,sensorType,,UINT,,
+VAR_OUTPUT,rtn,,UINT,,
