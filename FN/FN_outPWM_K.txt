@@ -1,0 +1,32 @@
+
+IF input_value < input_min THEN
+	    input_value := input_min  ;
+	ELSIF input_value > input_MAX THEN
+        input_value := input_MAX  ;
+END_IF;
+
+cnt_a:=( input_pwm_MAX - input_pwm_min ) / ( input_MAX - input_min ) ;
+
+cnt_b:= input_pwm_MAX - (cnt_a * input_MAX);
+
+output_pwm_count:= cnt_a * input_value+cnt_b ; 
+
+IF stepPWM_enable=1 THEN
+	IF output_pwm_count > output_pwm_pre THEN
+	      output_pwm_pre:= output_pwm_pre +100;
+	ELSIF  output_pwm_count < output_pwm_pre THEN
+		  output_pwm_pre:= output_pwm_pre -100;
+	END_IF;
+ELSE
+	output_pwm_pre := output_pwm_count;
+END_IF;
+
+output_pwm:= output_pwm_pre ;
+
+//--------check PWM max & min ------------------------------------//
+IF output_pwm < input_pwm_min THEN
+	    output_pwm := input_pwm_min  ;
+	ELSIF output_pwm > input_pwm_MAX THEN
+	    output_pwm := input_pwm_MAX  ;
+END_IF;
+
