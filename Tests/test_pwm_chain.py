@@ -266,10 +266,23 @@ class TestL05Wiring(unittest.TestCase):
     def scan(self, **values):
         return APP.run({"ctlp_MV1_H":800,"ctlp_MV2_H":1000,**values},CALLS)
 
-    def test_channel_independence_and_mirror(self):
+    def test_cooling_request_and_ch1_mirror(self):
         out=self.scan(ctlp_MV1=500,ctlp_MV2=650)
         self.assertEqual([out[k] for k in ("MV_CH1","MV_CH2","MV_CH9","MV_CH1_pre","MV_CH2_pre")],
-                         [400,650,400,400,650])
+                         [400,0,400,400,0])
+        self.assertEqual((out["pwmCH2_request"],out["pwmCH2_status"]),(650,0))
+
+    def test_cooling_reserved_always_disabled(self):
+        # Even retained requests, stale output permissions and fan requests
+        # must not generate a nonzero mapped CH2 command in this phase.
+        for mode, run_stop in [(1,1),(1,0),(1,3),(2,1),(3,1)]:
+            with self.subTest(mode=mode,run_stop=run_stop):
+                out=self.scan(systemMode=mode,ctlp_runStop=run_stop,
+                              ctlp_MV2=1000,ctlp_MV_fan=999,
+                              MV_CH2_pre=800,pwmCH2_enable=True)
+                self.assertEqual((out["pwmCH2_request"],out["pwmCH2_status"]),(1000,0))
+                self.assertEqual((out["pwmCH2_enable"],out["MV_CH2"],out["MV_CH2_pre"]),
+                                 (False,0,0))
 
     def test_zero_or_negative_with_nonzero_minimum(self):
         out=self.scan(ctlp_MV1=0,ctlp_MV1_L=200,ctlp_MV2=-1,ctlp_MV2_L=100,
@@ -284,7 +297,7 @@ class TestL05Wiring(unittest.TestCase):
     def test_invalid_range_and_recovery(self):
         bad=self.scan(ctlp_MV1=500,ctlp_MV1_H=1001,ctlp_MV2=300,MV_CH1_pre=700)
         self.assertEqual((bad["pwmCH1_status"],bad["MV_CH1"],bad["MV_CH9"],bad["MV_CH1_pre"],bad["MV_CH2"]),
-                         (2,0,0,0,300))
+                         (2,0,0,0,0))
         good=self.scan(ctlp_MV1=500,MV_CH1_pre=bad["MV_CH1_pre"])
         self.assertEqual((good["pwmCH1_status"],good["MV_CH1"]),(0,400))
 

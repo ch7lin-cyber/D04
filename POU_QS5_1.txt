@@ -274,8 +274,10 @@ FN_outPWM_K(
     Status => pwmCH2_status
 );
 
-// Preserve the legacy positive-MV output policy in this phase.
-pwmCH2_enable := (ctlp_MV2 > 0) AND (pwmCH2_status = 0);
+// CH2 is reserved for the PID/AT cooling output and is not connected yet.
+// Keep the calculated request/status for diagnostics; never drive CH2 in this phase.
+// Future cooling/fan permission must be defined in L05 before enabling it.
+pwmCH2_enable := FALSE;
 myPWM_Output_CH2(
     PWM_IN := pwmCH2_request,
     outputEnable := pwmCH2_enable,

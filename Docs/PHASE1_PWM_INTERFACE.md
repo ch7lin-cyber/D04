@@ -10,7 +10,7 @@ flowchart LR
     M --> F["L04 FN_outPWM_K"]
     F --> D["L05 PWM request + Status<br/>outputEnable"]
     D --> S["L03 SVC_PWM_Output"]
-    S --> O["External MV_CH1 / MV_CH2"]
+    S --> O["External MV_CH1 / MV_CH2 (reserved: 0)"]
     O --> P["L05 PWM_PRE<br/>下次掃描"]
     P --> F
     S --> S9["L03 SVC_PWM_Output CH9"]
@@ -76,19 +76,20 @@ flowchart LR
 | 來源 | L04 Result / Status | L05 Permission | L03 Instance | 外部映射 |
 |---|---|---|---|---|
 | ctlp_MV1 | pwmCH1_request / pwmCH1_status | pwmCH1_enable | myPWM_Output_CH1 | MV_CH1 (%MW108) |
-| ctlp_MV2 | pwmCH2_request / pwmCH2_status | pwmCH2_enable | myPWM_Output_CH2 | MV_CH2 (%MW109) |
+| ctlp_MV2（PID/AT 冷卻輸出） | pwmCH2_request / pwmCH2_status | FALSE（預留、暫不接） | myPWM_Output_CH2 | MV_CH2 (%MW109)，固定 0 |
 | MV_CH1 | 已經是 L03 映射結果 | pwmCH1_enable | myPWM_Output_CH9 | MV_CH9 (%MW116) |
 
 - 每個掃描依序計算 → 決定許可 → 映射 → 更新 MV_CHx_pre。
-- 保留原始正 MV 才輸出的政策，另加入 Status=0 條件。零或負 MV 立即斷開輸出，不受 PWM_MIN 與 StepSize 影響。
+- CH1 保留原始正 MV 才輸出的政策，另加入 Status=0 條件。零或負 MV 立即斷開輸出，不受 PWM_MIN 與 StepSize 影響。
+- 2026-12-31 確認：每個 PID 控制器都有冷卻輸出；CH2_PWM 預留風扇用途，現階段空接。保留 ctlp_MV2、PWM 計算與 Status 供診斷，L05 每次掃描固定令 pwmCH2_enable=FALSE，MV_CH2 與 MV_CH2_pre 均為 0。不得將 ctlp_MV_fan 自動接到 CH2。
 - CH9 保持鏡射 CH1 的最終輸出。
 - StepEnable 預設 FALSE（與舊呼叫一致）、StepSize 預設 100，可在 L05 每通道各自設定。
 
 ## 5. 本階段未納入的安全策略（實機啟用前需確認）
 
-- 本階段為 PWM 介面與數學重構，**不是完整的系統安全修正**。保留原始 systemMode、AT/PID 及 CH2 的正 MV 輸出政策。
+- 本階段為 PWM 介面與數學重構，**不是完整的系統安全修正**。保留原始 systemMode、AT/PID；CH2 輸出依最新確認停用。
 - 原始 Sensor error 判斷在 LPF/limitation 之後，可能遮蔽原始錯誤碼。應在後續 L03/L05 dataValid 階段處理；現階段不得宣稱故障輸出已完整驗證。
-- 原程式部分 Stop／保護模式只歸零 ctlp_MV1，可能使 ctlp_MV2 保留。CH2 被註解為風扇，但超溫用的 ctlp_MV_fan 未實際映射。待確認 CH2 的硬體用途及風扇運轉／停機策略後再改；不擅自將 CH2 強制關閉或改為風扇。
+- 原程式部分 Stop／保護模式只歸零 ctlp_MV1，可能使 ctlp_MV2 保留。CH2 已確認預留 PID 冷卻（風扇）用途，現階段即使 ctlp_MV2 非零亦不輸出。超溫用的 ctlp_MV_fan 仍未映射；未來接上風扇前，須另外定義正常冷卻、超溫強制冷卻與 Sensor 失效時的優先權、輸出許可及安全行為。
 - DO_PIN 仍沿用原有 Logic 直接映射；SVC_DO_Output 另待整合。
 - PID+FF 加法等前段計算的溢位、控制器重入、輸出硬體極性/斷線行為、實際 task 週期與 PWM 實體輸出仍待 PLC／硬體驗證。軟體命令為 0 不等於已確認實際硬體安全停機。
 - 目前另有既存的 FN_sensorLPF、FN_FFcontrol_Linear 外部實作缺失，SENSORTYPE_CH1_pre 的宣告及 sensorType INT/UINT 接腳疑點。此次不變更。
@@ -112,17 +113,18 @@ python -m unittest discover -s Tests -v
 | test_hard_bounds_override_step | PWM 硬限優先 | PASS |
 | test_monotonicity_and_exact_endpoints | 四組範圍，各 1001 個 MV（合計 4004 筆） | PASS |
 | test_gate_and_bounds | L03 禁止輸出及超界值 | PASS |
-| test_channel_independence_and_mirror | CH1、CH2 獨立與 CH9 鏡射 | PASS |
+| test_cooling_request_and_ch1_mirror | CH2 冷卻請求保留但不映射、CH9 鏡射 | PASS |
+| test_cooling_reserved_always_disabled | 各模式及舊值殘留時 CH2 仍歸零 | PASS |
 | test_zero_or_negative_with_nonzero_minimum | 零、負 MV 不受最小值/步進阻礙 | PASS |
 | test_recovery_uses_mapped_history | 停止歸零及重新啟用歷史 | PASS |
 | test_invalid_range_and_recovery | 不合法設定歸零及恢復 | PASS |
 
-主機驗證結果：11/11 測試群組通過。此測試只執行 PWM 功能鏈，不執行 PID/AT、Sensor、Alarm 或整個 PLC task。
+主機驗證結果：12/12 測試群組通過。此測試只執行 PWM 功能鏈，不執行 PID/AT、Sensor、Alarm 或整個 PLC task。
 
 ### 二次開發平台待測
 
 1. 重新匯入 FN_outPWM_K、SVC_PWM_Output 的 CSV 及 ST（接腳已變更）。
 2. 更新 POU_QS5_1 CSV 及 ST；確認三個 SVC_PWM_Output FB Instance 建立成功。
 3. 編譯確認 IEC 轉型函式 INT_TO_DINT 與 DL_Corner.DINT_TO_INT、FN 的 VAR_OUTPUT 接腳等平台語法支援。
-4. 在不接加熱負載的環境，以監看變數驗證 0/500/1000、PWM_MAX=800、StepEnable TRUE、錯誤範圍、CH1/2/9 的獨立輸出及鏡射。
+4. 在不接加熱負載的環境，以監看變數驗證 0/500/1000、PWM_MAX=800、StepEnable TRUE、錯誤範圍、CH1/9 的輸出及鏡射、CH2 冷卻請求與固定零輸出。
 5. 完成後續 Sensor dataValid、安全狀態及實際風扇輸出路徑確認，且通過整機驗證，再投入實際控制。
