@@ -1,0 +1,23 @@
+
+
+CASE sensorType OF
+	0:
+		temperatureTopLimit := K_type[1];
+		temperatureBtmLimit := K_type[0];
+	2:
+		temperatureTopLimit := J_type[1];
+		temperatureBtmLimit := J_type[0];
+	3:
+		temperatureTopLimit := T_type[1];
+		temperatureBtmLimit := T_type[0];
+ELSE
+		temperatureTopLimit := K_type[1];
+		temperatureBtmLimit := K_type[0];
+END_CASE;
+
+IF temperature > temperatureTopLimit THEN
+	 temperature := temperatureTopLimit ;
+ELSIF temperature < temperatureBtmLimit THEN
+	 temperature := temperatureBtmLimit ;
+	 
+END_IF;
