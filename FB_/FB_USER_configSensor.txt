@@ -1,0 +1,21 @@
+	
+	CASE channel OF
+		1:	SENSORTYPE_CH1 := sensorType;rtn := 1;
+		2:	SENSORTYPE_CH2 := sensorType;rtn := 1;
+		3:	SENSORTYPE_CH3 := sensorType;rtn := 1;
+		4:	SENSORTYPE_CH4 := sensorType;rtn := 1;
+		5:	SENSORTYPE_CH5 := sensorType;rtn := 1;
+		6:	SENSORTYPE_CH6 := sensorType;rtn := 1;
+		7:	SENSORTYPE_CH7 := sensorType;rtn := 1;
+		8:	SENSORTYPE_CH8 := sensorType;rtn := 1;
+		9:	SENSORTYPE_CH9 := sensorType;rtn := 1;
+		10:	SENSORTYPE_CH10 := sensorType;rtn := 1;
+		11:	SENSORTYPE_CH11 := sensorType;rtn := 1;
+		12:	SENSORTYPE_CH12 := sensorType;rtn := 1;
+		13:	SENSORTYPE_CH13 := sensorType;rtn := 1;
+		14:	SENSORTYPE_CH14 := sensorType;rtn := 1;
+		15:	SENSORTYPE_CH15 := sensorType;rtn := 1;
+		16:	SENSORTYPE_CH16 := sensorType;rtn := 1;
+	ELSE
+		rtn := 0;
+END_CASE;
