@@ -1,0 +1,6 @@
+
+IF sensorValue <  -32700  THEN
+	
+	stage:=1;
+	
+END_IF;
