@@ -1,0 +1,12 @@
+Class,Identifiers,Address,Type,Initial Value,Comment
+VAR_INPUT,input_value,,INT,,input value
+VAR_INPUT,input_MAX,,INT,,
+VAR_INPUT,input_min,,INT,,
+VAR_INPUT,input_pwm_MAX,,INT,,PWM MAX
+VAR_INPUT,input_pwm_min,,INT,,PWM minimum
+VAR_IN_OUT,output_pwm,,INT,,
+VAR_IN_OUT,output_pwm_pre,,INT,,
+VAR,cnt_a,,INT,,
+VAR,cnt_b,,INT,,
+VAR,output_pwm_count,,INT,,
+VAR_INPUT,stepPWM_enable,,BOOL,,
