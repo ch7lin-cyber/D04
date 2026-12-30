@@ -1,0 +1,4 @@
+Class,Identifiers,Address,Type,Initial Value,Comment
+VAR_IN_OUT,value,,INT,,
+VAR_INPUT,value_max,,INT,,
+VAR_INPUT,value_min,,INT,,
