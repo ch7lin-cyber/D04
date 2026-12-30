@@ -1,0 +1,10 @@
+
+
+
+IF SensorType <> SensorTypePre THEN
+	
+	reset:= 1; 
+	
+	SensorTypePre :=  SensorType ;
+	
+END_IF;
