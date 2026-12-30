@@ -309,7 +309,7 @@ END_IF;
 
 //2.4 L05 APP_DO_Output: select current command, then map via L03.
 // A latched protection override, if enabled, takes precedence over sensor fault.
-// Default: preserve the selected Alarm/Logic route on valid PV in protection.
+// Default: DO0 indicator bit set on sensor fault or latched protection.
 doRequest := 0;
 doOutputEnable := FALSE;
 doDecisionReason := 4;

@@ -114,9 +114,9 @@ VAR,sensorConfigChanged_CH1,,BOOL,FALSE,Sensor configuration changed (type)
 VAR,alarmResultValid,,BOOL,FALSE,Current valid binary Alarm result
 VAR,logicResultValid,,BOOL,FALSE,Current valid 4-bit Logic result
 VAR,doSourceSelect,,UINT,0,0 Logic / 1 Alarm
-VAR,doSensorFaultMask,,INT,0,Sensor fault output mask (0..15)
-VAR,doProtectionOverrideEnable,,BOOL,FALSE,Enable explicit latched protection mask
-VAR,doProtectionMask,,INT,1,Explicit protection output mask (0..15)
+VAR,doSensorFaultMask,,INT,1,Sensor fault mask (default DO0 indicator)
+VAR,doProtectionOverrideEnable,,BOOL,TRUE,Enable latched protection indicator mask
+VAR,doProtectionMask,,INT,1,Protection mask (default DO0 indicator)
 VAR,doRequest,,INT,0,L05 requested 4-bit output mask
 VAR,doOutputEnable,,BOOL,FALSE,L05 output permission
 VAR,doDecisionReason,,UINT,4,0 Logic / 1 Alarm / 2 sensor fault / 3 protection / 4 source / 5 alarm / 6 logic / 7 mode

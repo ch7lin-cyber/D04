@@ -57,9 +57,9 @@ flowchart TD
 | Variable | Type | Default | 說明 |
 |---|---|---:|---|
 | doSourceSelect | UINT | 0 | 0：Logic，1：Alarm |
-| doSensorFaultMask | INT | 0 | Sensor PV 無效時的 mask（0..15） |
-| doProtectionOverrideEnable | BOOL | FALSE | 是否在 systemMode=3 強制獨立 mask |
-| doProtectionMask | INT | 1 | 保護鎖定時的 mask（0..15）；預設未啟用 |
+| doSensorFaultMask | INT | 1 | Sensor PV 無效時的 mask；預設 DO0 指示燈 |
+| doProtectionOverrideEnable | BOOL | TRUE | 在 systemMode=3 強制獨立 mask |
+| doProtectionMask | INT | 1 | 保護鎖定時的 mask；預設 DO0 指示燈 |
 | alarmResultValid | BOOL | FALSE | 此掃描 Alarm 結果有效 |
 | logicResultValid | BOOL | FALSE | 此掃描 Logic 結果有效 |
 | doRequest | INT | 0 | 此掃描請求值 |
@@ -84,10 +84,20 @@ flowchart TD
 
 L05 正常 Alarm/Logic 路徑不依賴 ctlp_runStop、controlScanPermit，Stop 期間仍可警報。Sensor 恢復時 DO 依重新計算的有效 Alarm/Logic 輸出，不因此自動重新啟動加熱。超溫 override 開啟時，即使 PV 無效或 Alarm 清除但 Mode 3 尚未解除，仍以保護 mask 優先；解除當掃描回到有效的正常來源。
 
-### 暫定策略與限制
+### DO0 外接指示燈策略與限制
 
-- Sensor fault 預設 mask=0；硬體極性與實際接線尚未確認，這僅是軟體零命令，**不是物理 fail-safe 保證**。
-- 超溫預設不啟用獨立 mask，以保留當下有效 Alarm/Logic 結果的既有行為，避免新增未確認的 DO0 強制動作；若需要 Mode 3 全程固定警報，可啟用 doProtectionOverrideEnable 並設定 doProtectionMask。
+使用者確認 DO0 為外接燈；依此採用以下預設策略：
+
+| 狀況 | DO_PIN 命令 | 加熱 |
+|---|---:|---|
+| 正常（含 Stop） | 依選定 Alarm/Logic | 依原許可 |
+| Sensor fault | 1（DO0 指示） | 0 |
+| 超溫保護鎖定 | 1（DO0 指示） | 0 |
+| 保護鎖定期間又發生 Sensor fault | 1（超溫優先） | 0 |
+| 異常解除 | 依當下有效 Alarm/Logic | 等待 Run |
+
+- 預設 doSensorFaultMask=1、doProtectionOverrideEnable=TRUE、doProtectionMask=1，故障時只有 DO0 命令位元為 1，DO1..3 命令位元為 0；保留 L05 設定供日後配置。
+- 燈採常亮指示（不增加閃爍時序）；超溫期間即使 Alarm 已清除仍保持 DO0 命令，直到 systemMode 解除。實體亮燈極性與接線尚未驗證；命令位元 1 不等於已確認的物理 HIGH 或亮燈。
 - 不依 DO 狀態另行控制 CH1/CH2；CH1/9 仍遵循 Phase 2 PWM permission，CH2 冷卻（風扇）仍空接。
 - 沒有 DO 實體回授、硬體極性、外部程式寫入權限等資訊，無法確認真正斷電、relay 動作或回授。Alarm/Logic 為外部 FB，需確認 0/1、型別與極性契約。
 
@@ -97,13 +107,14 @@ L05 正常 Alarm/Logic 路徑不依賴 ctlp_runStop、controlScanPermit，Stop �
 python -m unittest discover -s Tests -v
 ```
 
-38/38 測試群組通過（Phase 1 12、Phase 2 14、Phase 3 12）。新測試以實際 SVC_DO_Output CSV/ST 及完整 L05 scan 驗證：
+39/39 測試群組通過（Phase 1 12、Phase 2 14、Phase 3 13）。新測試以實際 SVC_DO_Output CSV/ST 及完整 L05 scan 驗證：
 
 - 所有 16 個 mask、disable、超界、狀態優先權。
 - 正常 Logic／Alarm 選擇、Stop 仍能報警、invalid source/mode。
 - 無效 UINT Logic 防轉換溢位；無效 Alarm 跳過 Logic、同掃描停止加熱。
 - Sensor fault 不沿用 stale Logic、恢復後重新計算；合法及非法 fault mask。
 - 超溫 override 啟用/停用、鎖定期間 fault 優先權、解除與禁止自動加熱、非法 protection mask。
+- DO0 指示燈預設參數，Sensor fault、超溫鎖定、保護解除及加熱停止。
 
 測試用有限 ST 子集直譯器與外部 FB 替身；未執行 PLC 編譯、真實 Alarm/Logic 實作、實際 IO 電氣驗證。
 

@@ -115,6 +115,33 @@ class TestDOChain(unittest.TestCase):
                 self.assertTrue(s["logicResultValid"])
                 self.assert_heat_off(s)
 
+    def test_do0_indicator_default_policy(self):
+        h = ScanHarness()
+        self.check(h.scan(ctlp_runStop=1, AT_ok=1), mask=0, reason=0)
+        s = h.scan(PV_CH1=-32768)
+        self.assertEqual(s["doSensorFaultMask"], 1)
+        self.assertIs(s["doProtectionOverrideEnable"], True)
+        self.assertEqual(s["doProtectionMask"], 1)
+        self.check(s, mask=1, reason=2)
+        self.assert_heat_off(s)
+        self.check(h.scan(PV_CH1=400), mask=0, reason=0)
+        h.alarm = 1
+        s = h.scan(ctlp_runStop=1)
+        self.assertEqual(s["systemMode"], 3)
+        self.check(s, mask=1, reason=3)
+        self.assert_heat_off(s)
+        h.alarm = 0
+        s = h.scan(PV_CH1=400)
+        self.assertEqual(s["systemMode"], 3)
+        self.check(s, mask=1, reason=3)
+        s = h.scan(PV_CH1=-32768)
+        self.assertEqual(s["systemMode"], 3)
+        self.check(s, mask=1, reason=3)
+        s = h.scan(PV_CH1=300)
+        self.assertEqual(s["systemMode"], 1)
+        self.check(s, mask=0, reason=0)
+        self.assert_heat_off(s)
+
     def test_sensor_fault_mask_checked_by_service(self):
         h = ScanHarness()
         for mask in [0, 1, 15, -1, 16, 32767]:
