@@ -9,7 +9,7 @@ from pathlib import Path
 from test_sensor_chain import ScanHarness
 
 ROOT = Path(__file__).resolve().parents[1]
-START = ["myAnalogInput_CH1", "mySensorTypeCheck", "myAnalogInputConfigActive_CH1", "myControlConfigActive_CH1"]
+START = ["myAnalogInput_CH1", "mySensorTypeCheck", "myAnalogInputConfigActive_CH1", "myControlConfigActive_CH1", "myPVPlausibility_CH1"]
 APPLY = ["myAnalogInputConfigReq_CH1", "myControlConfigReq_CH1", "myAnalogInputConfigApply_CH1"]
 PRE = ["FN_ValidateMVLimits","FN_ValidateMVLimits"]
 END = ["myDO_Output", "FN_outPWM_K", "myPWM_Output_CH1",

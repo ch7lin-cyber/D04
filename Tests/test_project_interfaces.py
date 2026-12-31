@@ -11,11 +11,11 @@ from check_project_interfaces import audit, compatible
 class TestProjectInterfaces(unittest.TestCase):
     def test_all_csv_st_interfaces(self):
         report=audit()
-        self.assertEqual(report["local_call_sites"],16)
-        self.assertEqual(report["local_pin_bindings"],89)
+        self.assertEqual(report["local_call_sites"],17)
+        self.assertEqual(report["local_pin_bindings"],103)
         self.assertEqual(len(report["external_call_sites"]),7)
         self.assertEqual(report["global_words"],73)
-        self.assertEqual(report["debug_slots"],64)
+        self.assertEqual(report["debug_slots"],76)
 
     def test_static_audit_rejects_implicit_narrowing_and_wrong_types(self):
         decls={"wide":{"Type":"DINT"},"narrow":{"Type":"INT"},"flag":{"Type":"BOOL"}}

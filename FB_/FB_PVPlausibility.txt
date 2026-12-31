@@ -1,0 +1,57 @@
+// L04 generic raw engineering-value plausibility guard. L05 owns state/permission.
+// A bad observation immediately inhibits control; no clamp or silent substitution.
+// DINT difference prevents INT overflow; comparison is inclusive at stepLimit.
+accepted := FALSE;
+Status := 0;
+deltaPV := 0;
+
+IF resetBaseline THEN
+    acceptedKnown := FALSE;
+    recoveryCount := 0;
+END_IF;
+
+IF acceptedKnown AND inputValid THEN
+    deltaPV := INT_TO_DINT(x := PV_IN) - INT_TO_DINT(x := acceptedPV);
+END_IF;
+
+IF NOT inputValid THEN
+    Status := 1;
+    recovering := TRUE;
+    recoveryCount := 0;
+ELSIF (stepEnable AND (stepLimit <= 0)) OR (recoveryScans < 2) THEN
+    Status := 4;
+    recovering := TRUE;
+    recoveryCount := 0;
+ELSIF recovering THEN
+    // Count only eligible PLC observations. A new inconsistent candidate starts over.
+    IF recoveryCount = 0 THEN
+        recoveryCount := 1;
+    ELSE
+        recoveryDelta := INT_TO_DINT(x := PV_IN) - INT_TO_DINT(x := recoveryPV);
+        IF stepEnable AND ((recoveryDelta > INT_TO_DINT(x := stepLimit))
+            OR (recoveryDelta < (0 - INT_TO_DINT(x := stepLimit)))) THEN
+            recoveryCount := 1;
+        ELSIF recoveryCount < recoveryScans THEN
+            recoveryCount := recoveryCount + 1;
+        END_IF;
+    END_IF;
+    recoveryPV := PV_IN;
+    IF recoveryCount >= recoveryScans THEN
+        accepted := TRUE;
+        recovering := FALSE;
+    ELSE
+        Status := 3;
+    END_IF;
+ELSIF acceptedKnown AND stepEnable AND ((deltaPV > INT_TO_DINT(x := stepLimit))
+    OR (deltaPV < (0 - INT_TO_DINT(x := stepLimit)))) THEN
+    Status := 2;
+    recovering := TRUE;
+    recoveryCount := 0;
+ELSE
+    accepted := TRUE;
+END_IF;
+
+IF accepted THEN
+    acceptedPV := PV_IN;
+    acceptedKnown := TRUE;
+END_IF;

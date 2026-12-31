@@ -33,7 +33,7 @@ def main():
     suite=unittest.defaultTestLoader.discover(str(ROOT/"Tests"))
     result=unittest.TextTestRunner(verbosity=2,resultclass=EvidenceResult).run(suite)
     passed=sum(v=="PASS" for v in result.outcomes.values())
-    report=["# D04 — Phase 6 host verification report","",
+    report=["# D04 — Phase 7A host verification report","",
             "Scope: static CSV/ST check and actual exported local ST executed using the host subset interpreter. "
             "External FBs are explicit test doubles. PLC compilation and physical I/O are **not tested**.",
             "",f"**Host result: {passed}/{result.testsRun} PASS**","",
@@ -53,7 +53,7 @@ def main():
     report+=["", "Legacy local blocks not called by this task: "+", ".join(static["unused_local_blocks"])+".",
              "", "Run again with `python Tools/run_phase6_checks.py --report`.",""]
     if "--report" in sys.argv:
-        path=ROOT/"Docs/PHASE6_HOST_TEST_REPORT.md"
+        path=ROOT/"Docs/PHASE7_HOST_TEST_REPORT.md"
         path.write_text("\n".join(report),encoding="utf-8")
         print(path.relative_to(ROOT))
     return 0 if result.wasSuccessful() else 1

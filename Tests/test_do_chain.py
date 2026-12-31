@@ -110,7 +110,7 @@ class TestDOChain(unittest.TestCase):
                 self.assertEqual(s["mylogic1_result"], 9)  # diagnostic, no longer command
                 self.assert_heat_off(s)
                 h.logic_override = 5
-                s = h.scan(PV_CH1=250, SENSORTYPE_CH1=0)
+                s = h.recover(PV_CH1=250, SENSORTYPE_CH1=0)
                 self.check(s, mask=5, reason=0)
                 self.assertTrue(s["logicResultValid"])
                 self.assert_heat_off(s)
@@ -124,7 +124,7 @@ class TestDOChain(unittest.TestCase):
         self.assertEqual(s["doProtectionMask"], 1)
         self.check(s, mask=1, reason=2)
         self.assert_heat_off(s)
-        self.check(h.scan(PV_CH1=400), mask=0, reason=0)
+        self.check(h.recover(PV_CH1=400), mask=0, reason=0)
         h.alarm = 1
         s = h.scan(ctlp_runStop=1)
         self.assertEqual(s["systemMode"], 3)
@@ -137,7 +137,7 @@ class TestDOChain(unittest.TestCase):
         s = h.scan(PV_CH1=-32768)
         self.assertEqual(s["systemMode"], 3)
         self.check(s, mask=1, reason=3)
-        s = h.scan(PV_CH1=300)
+        s = h.recover(PV_CH1=300)
         self.assertEqual(s["systemMode"], 1)
         self.check(s, mask=0, reason=0)
         self.assert_heat_off(s)
@@ -185,7 +185,7 @@ class TestDOChain(unittest.TestCase):
         self.assertEqual(s["systemMode"], 3)
         self.check(s, mask=4, reason=3)
         self.assert_heat_off(s)
-        s = h.scan(PV_CH1=300)
+        s = h.recover(PV_CH1=300)
         self.assertEqual(s["systemMode"], 1)
         self.check(s, mask=0, reason=0)
         self.assert_heat_off(s)

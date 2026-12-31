@@ -99,6 +99,27 @@ Layer: L04; Type: `FB_ValidateControlConfig`
 | `configValid` | `=>` | `sensorConfigValid_CH1` | `BOOL` |
 | `Status` | `=>` | `sensorConfigStatus_CH1` | `UINT` |
 
+## L05-01 — myPVPlausibility_CH1
+
+Layer: L04; Type: `FB_PVPlausibility`
+
+| Pin | ST binding | L05 argument / destination | Binding type |
+|---|---|---|---|
+| `PV_IN` | `:=` | `sensorRawPV_CH1` | `INT` |
+| `inputValid` | `:=` | `sensorPVRangeValid_CH1` | `BOOL` |
+| `resetBaseline` | `:=` | `sensorConfigChanged_CH1` | `BOOL` |
+| `stepEnable` | `:=` | `sensorPVStepEnable_CH1` | `BOOL` |
+| `stepLimit` | `:=` | `sensorPVStepLimit_CH1` | `INT` |
+| `recoveryScans` | `:=` | `sensorPVRecoveryScans_CH1` | `UINT` |
+| `acceptedPV` | `:=` | `sensorPVAcceptedRaw_CH1` | `INT` |
+| `acceptedKnown` | `:=` | `sensorPVAcceptedKnown_CH1` | `BOOL` |
+| `recovering` | `:=` | `sensorPVRecovering_CH1` | `BOOL` |
+| `recoveryPV` | `:=` | `sensorPVRecoveryRaw_CH1` | `INT` |
+| `recoveryCount` | `:=` | `sensorPVRecoveryCount_CH1` | `UINT` |
+| `accepted` | `=>` | `sensorPVGuardAccepted_CH1` | `BOOL` |
+| `Status` | `=>` | `sensorPVGuardStatus_CH1` | `UINT` |
+| `deltaPV` | `=>` | `sensorPVGuardDelta_CH1` | `DINT` |
+
 ## L05-01 — FN_sensorLPF
 
 Layer: L04; Type: `FN_sensorLPF (external)`

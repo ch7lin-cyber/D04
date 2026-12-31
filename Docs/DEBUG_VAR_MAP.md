@@ -1,6 +1,6 @@
 # L05 debugVar monitor map
 
-在 POU_QS5_1 宣告本地 VAR：`debugVar : ARRAY [0..63] OF DINT;`。每次 scan 最後（CH9 PWM mapping 完成後）更新全部 64 格；不接外部位址，不讀回控制程式，也不變更原控制接線。
+在 POU_QS5_1 宣告本地 VAR：`debugVar : ARRAY [0..75] OF DINT;`。每次 scan 最後（CH9 PWM mapping 完成後）更新全部 76 格；不接外部位址，不讀回控制程式，也不變更原控制接線。
 
 PLC Monitor 只需新增 `debugVar` 後展開。使用 DINT 以原值保存 INT / UINT / DINT，BOOL 為 0 或 1；避免 UINT 65535 被解讀為 -1 或 wide MV 被截斷。溫度值使用原始 0.1°C，類比型別為顯示整數，MV 為 0.1%。不額外縮放。
 
@@ -90,8 +90,27 @@ PLC Monitor 只需新增 `debugVar` 後展開。使用 DINT 以原值保存 INT 
 | 62 | `doDecisionReason` | UINT |
 | 63 | `doOutputStatus` | UINT |
 
+## Phase 7 — PV plausibility / stage (64..75)
+
+| Index | Variable | Source type |
+|---:|---|---|
+| 64 | `sensorPVGuardStatus_CH1` | UINT |
+| 65 | `sensorPVGuardDelta_CH1` | DINT |
+| 66 | `sensorPVRecoveryCount_CH1` | UINT |
+| 67 | `sensorPVRecovering_CH1` | BOOL |
+| 68 | `sensorPVStepLimit_CH1` | INT |
+| 69 | `sensorPVRecoveryScans_CH1` | UINT |
+| 70 | `controlStageOwner` | UINT |
+| 71 | `sensorPVAcceptedRaw_CH1` | INT |
+| 72 | `sensorPVLastJumpRaw_CH1` | INT |
+| 73 | `sensorPVLastJumpDelta_CH1` | DINT |
+| 74 | `sensorPVJumpCount_CH1` | DINT |
+| 75 | `sensorPVStepEnable_CH1` | BOOL |
+
+新增索引 64..75；原 0..63 不變。Guard Status：0 接受、1 上游無效、2 突變、3 恢復等待、4 設定非法；deltaPV 為有已接受基準時的原始 PV 減去該基準（DINT）。恢復完成時 Count 保留已確認的掃描數，直到下一次失效或型別切換。Stage Owner：0 Stop、1 AT、2 PID、3 Ctest。72..74 保留最近一次觸發突變的 raw/delta/count，即使目前狀態已恢復仍可監看；count 為飽和 DINT。對照 [PHASE7A_PV_GUARD_STAGE.md](PHASE7A_PV_GUARD_STAGE.md)。
+
 ## 實機初次驗證
 
 斷開加熱負載、保持 Stop。以目前 J-Type (1) 及 PV 約 253 為例，若無其他故障，預期 debugVar[0]=0、[1]=1、[2]=1（穩定掃描）、[3]=1、[4]≈253、[8]=0、[9]=0、[10]=-1000、[11]=12000、[13]=0、[14]=0、[15]=1、[16]=0、[17]=1、[18]=1。
 
-CSV 使用標準 IEC array 型別文字；Corner 實際匯入格式與 BOOL_TO_DINT / UINT_TO_DINT 支援仍須在 PLC 平台重新編譯確認。若 CSV 不接受 array 型別，請在 IDE 變數表以本地 VAR 手動建立 DINT 陣列，範圍 0..63。
+CSV 使用標準 IEC array 型別文字；Corner 實際匯入格式與 BOOL_TO_DINT / UINT_TO_DINT 支援仍須在 PLC 平台重新編譯確認。若 CSV 不接受 array 型別，請在 IDE 變數表以本地 VAR 手動建立 DINT 陣列，範圍 0..75。

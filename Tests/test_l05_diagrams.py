@@ -17,7 +17,7 @@ class TestL05Diagrams(unittest.TestCase):
     def test_generated_pin_map_and_diagram_match_st(self):
         for path,expected in GEN.create().items():
             self.assertEqual(path.read_text(encoding="utf-8"),expected,str(path))
-        self.assertEqual(len(GEN.calls_from_source()),23)
+        self.assertEqual(len(GEN.calls_from_source()),24)
 
     def test_drawio_pages_and_graph_integrity(self):
         doc=ET.parse(GEN.DIAGRAM).getroot()

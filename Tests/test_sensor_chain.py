@@ -10,6 +10,7 @@ from test_pwm_chain import Program, CALLS as PWM_CALLS
 
 AI = Program("SVC_AnalogInput.csv", "SVC_AnalogInput.txt")
 RANGE = Program("SVC_AnalogInputConfig.csv", "SVC_AnalogInputConfig.txt")
+GUARD = Program("FB_/FB_PVPlausibility.CSV", "FB_/FB_PVPlausibility.txt")
 TYPE = Program("FB_/FB_sensorTypeCheck.CSV", "FB_/FB_sensorTypeCheck.txt")
 CLAMP = Program("FN/FN_MAX_min.CSV", "FN/FN_MAX_min.txt")
 DO = Program("SVC_DO_Output.csv", "SVC_DO_Output.txt")
@@ -62,7 +63,7 @@ class ScanHarness:
         self.at_finished = False
         self.blocks = {**PWM_CALLS,
                        "myAnalogInput_CH1": AI, "myAnalogInputConfigActive_CH1": RANGE,
-                       "mySensorTypeCheck": TYPE, "FN_MAX_min": CLAMP,
+                       "mySensorTypeCheck": TYPE, "myPVPlausibility_CH1": GUARD, "FN_MAX_min": CLAMP,
                        "myDO_Output": DO, "myControlConfigActive_CH1": CONFIG,
                        "myAnalogInputConfigReq_CH1": RANGE, "myControlConfigReq_CH1": CONFIG,
                        "myAnalogInputConfigApply_CH1": RANGE, "FN_ControlMV_Normalize": NORMALIZE, "FN_ValidateMVLimits": LIMITS}
@@ -119,6 +120,11 @@ class ScanHarness:
                         "ctlp_stage":1}
         self.env = APP.run({**self.env, **overrides}, self.blocks)
         return self.env
+
+    def recover(self, **overrides):
+        for _ in range(3):
+            state=self.scan(**overrides)
+        return state
 
     def called(self, name):
         return any(k == name for k, _ in self.calls)
@@ -188,7 +194,7 @@ class TestInputToOutput(unittest.TestCase):
         h=ScanHarness()
         h.scan(ctlp_runStop=1,AT_ok=1)
         h.scan(PV_CH1=-32768)
-        s=h.scan(PV_CH1=600,ctlp_runStop=1,re_At=1)
+        s=h.recover(PV_CH1=600,ctlp_runStop=1,re_At=1)
         self.assertEqual((s["ctlp_PV"],s["sensorValue_pre"],s["systemMode"],s["ctlp_runStop"],s["re_At"]),(600,600,1,0,0))
         self.assertFalse(h.called("FN_sensorLPF"))
         self.assert_no_control(h)
@@ -302,7 +308,7 @@ class TestInputToOutput(unittest.TestCase):
         self.assertFalse(h.called("myAlarm"))
         self.assert_no_control(h)
         self.assert_off(s)
-        s=h.scan(PV_CH1=300,ctlp_runStop=1)
+        s=h.recover(PV_CH1=300,ctlp_runStop=1)
         self.assertEqual((s["systemMode"],s["ctlp_runStop"],s["ctlp_MV_fan"]),(1,0,0))
         self.assert_no_control(h)
         self.assert_off(s)

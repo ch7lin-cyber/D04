@@ -27,11 +27,11 @@ COLORS = {
 SECTIONS = [
     ("00", "APP_SensorConfiguration", "staged request / Apply", "control config validator",
      "SVC_AnalogInputConfig query / apply", "ApplyStatus / current Type, SV, Alarm"),
-    ("01", "APP_SensorProcessing", "snapshot / range / active config / LPF", "type check, control config, LPF",
+    ("01", "APP_SensorProcessing", "snapshot / range / plausibility / LPF", "type/config check, PV guard, LPF",
      "SVC_AnalogInput + Config query", "PV / sensorInputValid / sensorConfigValid"),
     ("02", "APP_TaskDelegate_PreControl", "limits / fault / type change / recovery", "FN_ValidateMVLimits ×2", "—",
      "systemMode / controlScanPermit / Stop"),
-    ("03", "APP_ControlLoop", "re-AT / select AT, PID+FF, Ctest or Stop", "AT / PID / FF / Ctest / MV normalize",
+    ("03", "APP_ControlLoop", "stage owner / re-AT / AT, PID+FF, Ctest or Stop", "AT / PID / FF / Ctest / MV normalize",
      "—", "wide MV / normalized MV / controlMVStatus"),
     ("04", "APP_AlarmLogic", "valid PV + config → Alarm → Logic", "Alarm / Logic",
      "—", "ctlp_DO / mylogic1_result / validity"),
@@ -50,6 +50,7 @@ TYPE = {
     "mySensorTypeCheck":"FB_sensorTypeCheck",
     "myAnalogInputConfigActive_CH1":"SVC_AnalogInputConfig",
     "myControlConfigActive_CH1":"FB_ValidateControlConfig",
+    "myPVPlausibility_CH1":"FB_PVPlausibility",
     "FN_sensorLPF":"FN_sensorLPF (external)",
     "myDELTA_DT_AT":"DL_SSM_CTRL_LIB.FB_AT",
     "myDELTA_DT_PID_FB":"DL_SSM_CTRL_LIB.FB_PID_FB_CONTROL",
@@ -76,7 +77,8 @@ LABELS = {
 # declarations are not in the repo. Other := bindings are shown as SOURCE.
 INOUT = {("myDELTA_DT_AT","AT_stage"),("myDELTA_DT_PID_FB","PID_stage"),
          ("myCtest","C_test_stage"),("myCtest","C_test_count"),
-         ("FN_sensorLPF","sensorValue_pre")}
+         ("FN_sensorLPF","sensorValue_pre"),
+         *{("myPVPlausibility_CH1",pin) for pin in ("acceptedPV","acceptedKnown","recovering","recoveryPV","recoveryCount")}}
 
 def calls_from_source():
     source = ST.read_text(encoding="utf-8")
@@ -241,18 +243,18 @@ def state(doc):
           "+ Run/Test + positive MV + PWM status=0\nCH2: enable FALSE (reserved cooling fan)\n"
           "CH9: mirror final CH1 command\nStop/fault → final heating command 0",
           "L05",15)
-    p.label(80,890,1320,75,"Type change or recovery scan: Stop, stage=1, clear re-AT, MV1/MV2=0. "
+    p.label(80,890,1320,75,"PV jump or invalid → 3 plausible scans; recovery remains Stop. Type change or recovery scan: stage=1, clear re-AT, MV1/MV2=0. "
             "AT_ok reset on type change. Explicit Run required; no physical polarity or independent hardware safety is asserted.",14)
 
 def create():
     calls=calls_from_source()
-    assert len(calls)==23, f"Unexpected number of call sites: {len(calls)}"
+    assert len(calls)==24, f"Unexpected number of call sites: {len(calls)}"
     doc=ET.Element("mxfile",host="app.diagrams.net",compressed="true",type="device")
     sequence(doc)
     pins_page(doc,"02 — Configuration Request Pins",[c for c in calls if c[0]=="00"],
               "L03 type query → L04 control-value validation → L05 authorization → L03 type mapping.")
     pins_page(doc,"03 — Sensor / Pre-Control Pins",[c for c in calls if c[0] in ("01","02")],
-              "L03 snapshot + type capability. L04 change detection, control-value validation, LPF and MV limits.")
+              "L03 snapshot + type capability. L04 change detection, control-value validation, PV plausibility, LPF and MV limits.")
     pins_page(doc,"04 — Control Loop Pins",[c for c in calls if c[0]=="03"],
               "AT, PID+FF or Ctest selected by L05. Two-headed source lines denote existing inferred IN_OUT pins.")
     pins_page(doc,"05 — Alarm / Logic Pins",[c for c in calls if c[0]=="04"],
