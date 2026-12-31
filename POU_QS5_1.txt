@@ -1,4 +1,12 @@
-//0. L05 APP_SensorConfiguration: validate the entire staged request before writing.
+// ===========================================================================
+// L05 Task: POU_QS5_1 (CH1)
+// Run one complete scan in the order L05-00 -> L05-07.
+// APP names are responsibility sections of this POU, not independently
+// scheduled POUs. L03 maps I/O; L04 calculates; L05 owns state and permission.
+// ===========================================================================
+
+// [L05-00] APP_SensorConfiguration
+// Validate the entire staged request before writing.
 // Apply is consumed once. Rejected requests never modify the current configuration.
 sensorConfigApplyDone_CH1 := FALSE;
 sensorConfigAppliedTypeChanged_CH1 := FALSE;
@@ -31,7 +39,8 @@ IF sensorConfigApply_CH1 THEN
     sensorConfigApplyDone_CH1 := TRUE;
 END_IF;
 
-//1. L05 APP_SensorProcessing: snapshot, validate, then filter.
+// [L05-01] APP_SensorProcessing
+// Snapshot -> type change and range -> active configuration -> valid PV.
 myAnalogInput_CH1(
     PV_IN := PV_CH1,
     sensorType_IN := SENSORTYPE_CH1,
@@ -105,6 +114,8 @@ IF NOT sensorInputValid_CH1 THEN
     sensorFilterReady_CH1 := FALSE;
 END_IF;
 
+// [L05-02] APP_TaskDelegate_PreControl
+// Resolve input/configuration faults, type changes and recovery before control.
 // L05 owns all reset, stop and system-mode decisions.
 sensorTransitionBlock_CH1 := FALSE;
 IF sensorConfigChanged_CH1 THEN
@@ -138,180 +149,167 @@ IF sensorTransitionBlock_CH1 OR (systemMode <> 1) THEN
     ctlp_MV2 := 0;
 END_IF;
 
-controlScanPermit := sensorInputValid_CH1 AND sensorConfigValid_CH1 AND (systemMode = 1) AND (NOT sensorTransitionBlock_CH1);
+controlScanPermit := sensorInputValid_CH1
+    AND sensorConfigValid_CH1
+    AND (systemMode = 1)
+    AND (NOT sensorTransitionBlock_CH1);
 
 // Invalid SV/Alarm configuration is preserved for diagnosis, never silently clipped.
 
-//---process re-AT act--------------------//
+// [L05-03] APP_ControlLoop
+// Handle re-AT, then select AT / PID + FF / Ctest / Stop.
 IF controlScanPermit AND (re_At = 1) THEN
+    IF ctlp_runStop = 0 THEN
+        ctlp_runStop := 1;
+    END_IF;
 
-		IF ctlp_runStop = 0 THEN
-			ctlp_runStop := 1;
-		END_IF;
-		
-		IF AT_ok = 1 THEN
-			AT_ok := 0;
-		END_IF;	
-	         
-		// 進入AT
-		ctlp_MV_fan:=0;
-		ctlp_stage:=1;
-		re_At := 0;
-	
+    IF AT_ok = 1 THEN
+        AT_ok := 0;
+    END_IF;
+
+    // 進入AT
+    ctlp_MV_fan := 0;
+    ctlp_stage := 1;
+    re_At := 0;
 END_IF;
- 
 
-//-------->
-//2.--Calculate PID-----------------------------------------------------------------------------------//
-//systemMode = 1  系統為控制模式 
-//ctlp_runStop=1 控制模式啟動或停止
-//AT_ok =0 , 先AT一次 可自行重複進入
-//ctlp_stage=1,啟動該功能塊
+// Run=1: AT until complete, then PID. Run=3: Ctest. Otherwise: zero MV.
 IF controlScanPermit THEN
+    IF ctlp_runStop = 1 THEN // Run
+        IF AT_ok = 0 THEN
+            // AT (external L04 library)
+            myDELTA_DT_AT(
+                AT_stage := ctlp_stage, //  ctlp_stage=1,啟動該功能塊
+                AT_controlAction := ctlp_controlAction,
+                SV := ctlp_SV,
+                PV := ctlp_PV,
+                AT_sv_ratio := ctlp_AT_svRatio,
+                AT_pb_ratio := ctlp_AT_pbRatio,
+                AT_ti_ratio := ctlp_AT_tiRatio,
+                AT_mv1_limitHigh := ctlp_MV1_H,
+                AT_mv2_limitHigh := ctlp_MV2_H,
+                AT_disCompSwitch := ctlp_ssmPID_disCompSwitch,
+                AT_pid_pb => ctlp_PIDh_PB,
+                AT_pid_ti => ctlp_PIDh_TI,
+                AT_pid_td => ctlp_PIDh_TD,
+                AT_pid_alpha => ctlp_ssmPID_alpha,
+                AT_pid_beta => ctlp_ssmPID_beta,
+                AT_pid_gamma => ctlp_ssmPID_gamma,
+                AT_pid_ipreload => ctlp_ssmPID_Ipreload,
+                MV1 => ctlp_MV1,
+                MV2 => ctlp_MV2);
 
-	IF ctlp_runStop = 1 THEN // Run
-	
-		IF AT_ok = 0 THEN
-		
-	       //***** DELTA_DT_AT  *****//   	        
-			myDELTA_DT_AT(
-					AT_stage := ctlp_stage,   //  ctlp_stage=1,啟動該功能塊
-					AT_controlAction := ctlp_controlAction, 
-					SV := ctlp_SV, 
-					PV := ctlp_PV,
-					AT_sv_ratio := ctlp_AT_svRatio, 
-					AT_pb_ratio := ctlp_AT_pbRatio,
-					AT_ti_ratio := ctlp_AT_tiRatio, 
-					AT_mv1_limitHigh := ctlp_MV1_H,
-					AT_mv2_limitHigh := ctlp_MV2_H, 
-					AT_disCompSwitch := ctlp_ssmPID_disCompSwitch, 
-					AT_pid_pb => ctlp_PIDh_PB, 
-					AT_pid_ti => ctlp_PIDh_TI, 
-					AT_pid_td => ctlp_PIDh_TD, 
-					AT_pid_alpha => ctlp_ssmPID_alpha, 
-					AT_pid_beta => ctlp_ssmPID_beta, 
-					AT_pid_gamma => ctlp_ssmPID_gamma, 
-					AT_pid_ipreload => ctlp_ssmPID_Ipreload, 
-					MV1 => ctlp_MV1, 
-					MV2 => ctlp_MV2);	 					
-					
-					IF ctlp_stage = 4 THEN
-							ctlp_stage:=1;
-							AT_ok := 1; // 切進PID 
-					END_IF;					
-	 		ELSE 
-	 		
-	 
-		       //***** DELTA_DT_PID_FB_CONTROL  *****//		       	
-						myDELTA_DT_PID_FB( 
-								PID_stage :=  ctlp_stage,   //  ctlp_stage=1,啟動該功能塊 , 
-								PID_controlAction :=   ctlp_controlAction, 
-								PID_mode :=  ctlp_ssmPID_mode , 
-								SV :=  ctlp_SV , 
-								PV :=  ctlp_PV , 
-								PID_deadBand :=  ctlp_ssmDeadBand , 
-								PID_D_limitGate :=  ctlp_ssmPID_dLimitGate , 
-								PID_stableRange :=  ctlp_ssmPID_stableRange, 
-								PID_PB :=   ctlp_PIDh_PB, 
-								PID_TI :=  	  ctlp_PIDh_TI , 
-								PID_TD := 	  ctlp_PIDh_TD , 
-								PID_cPB :=   ctlp_PIDc_PB, 
-								PID_cTI :=   ctlp_PIDc_TI, 
-								PID_cTD :=   ctlp_PIDc_TD, 
-								PID_mv1_LimitHigh :=   ctlp_MV1_H, 
-								PID_mv1_LimitLow :=   ctlp_MV1_L, 
-								PID_mv2_LimitHigh :=  ctlp_MV2_H , 
-								PID_mv2_LimitLow :=  ctlp_MV2_L , 
-								PID_alpha :=  ctlp_ssmPID_alpha , 
-								PID_beta := ctlp_ssmPID_beta  , 
-								PID_gamma := ctlp_ssmPID_gamma  , 
-								PID_PDOF :=  ctlp_ssmPID_PDOF , 
-								PID_period := ctlp_ssmPID_period  , 
-								PID_disCompSwitch :=  ctlp_ssmPID_disCompSwitch , 
-								MV1 =>   ctlp_MV1, 
-								MV2 =>  ctlp_MV2 , 
-								PID_err => ctlp_ssmPID_err  , 
-								PID_sv2DOF => ctlp_ssmPID_sv2DOF  , 
-								PID_I_preload =>  ctlp_ssmPID_Ipreload );	
-								
-							
-				// --add  FF-control ----------------------------------//
-				FN_FFcontrol_Linear( 
-					ct_FFGain :=   ctlp_FFGain , 
-					ct_FFGainBase :=   ctlp_FF_GainBase, 
-					ct_FF_sv :=   ctlp_SV, 
-					ct_FF_svBase := ctlp_FF_svBase , 
-					ct_FF_mv =>  ctlp_FF_MV );				       
-				       
-				 ctlp_MV1 := ctlp_MV1 + ctlp_FF_MV ;
-							
-			END_IF; // AT_ok
-			
-			
-	ELSIF ctlp_runStop=3 THEN			
-		ctlp_MV2 := 0; // Ctest has no cooling result
-		myCtest(
-			C_test_stage := ctlp_stage , 
-			C_test_count := ctlp_test_count, 
-			SV :=  ctlp_SV, 
-			PV := ctlp_PV, 
-			ff_pwm => ctlp_test_pwm, 
-			ff_offset => ctlp_test_offset, 
-			error =>  ctlp_test_error , 
-			pidOutput =>  ctlp_test_pidOutput , 
-			MV1 =>ctlp_test_mv);
+            IF ctlp_stage = 4 THEN
+                ctlp_stage := 1;
+                AT_ok := 1; // 切進PID
+            END_IF;
+        ELSE
+            // PID (external L04 library)
+            myDELTA_DT_PID_FB(
+                PID_stage := ctlp_stage, //  ctlp_stage=1,啟動該功能塊 ,
+                PID_controlAction := ctlp_controlAction,
+                PID_mode := ctlp_ssmPID_mode,
+                SV := ctlp_SV,
+                PV := ctlp_PV,
+                PID_deadBand := ctlp_ssmDeadBand,
+                PID_D_limitGate := ctlp_ssmPID_dLimitGate,
+                PID_stableRange := ctlp_ssmPID_stableRange,
+                PID_PB := ctlp_PIDh_PB,
+                PID_TI := ctlp_PIDh_TI,
+                PID_TD := ctlp_PIDh_TD,
+                PID_cPB := ctlp_PIDc_PB,
+                PID_cTI := ctlp_PIDc_TI,
+                PID_cTD := ctlp_PIDc_TD,
+                PID_mv1_LimitHigh := ctlp_MV1_H,
+                PID_mv1_LimitLow := ctlp_MV1_L,
+                PID_mv2_LimitHigh := ctlp_MV2_H,
+                PID_mv2_LimitLow := ctlp_MV2_L,
+                PID_alpha := ctlp_ssmPID_alpha,
+                PID_beta := ctlp_ssmPID_beta,
+                PID_gamma := ctlp_ssmPID_gamma,
+                PID_PDOF := ctlp_ssmPID_PDOF,
+                PID_period := ctlp_ssmPID_period,
+                PID_disCompSwitch := ctlp_ssmPID_disCompSwitch,
+                MV1 => ctlp_MV1,
+                MV2 => ctlp_MV2,
+                PID_err => ctlp_ssmPID_err,
+                PID_sv2DOF => ctlp_ssmPID_sv2DOF,
+                PID_I_preload => ctlp_ssmPID_Ipreload );
 
-			
-			ctlp_MV1:=DL_Corner.DINT_TO_INT(x :=ctlp_test_mv ) ;
-					
-	ELSE
-		ctlp_MV1:=0 ;
-		ctlp_MV2:=0 ;
-	END_IF; // ctlp_runStop
+            // Feedforward (external L04 function)
+            FN_FFcontrol_Linear(
+                ct_FFGain := ctlp_FFGain,
+                ct_FFGainBase := ctlp_FF_GainBase,
+                ct_FF_sv := ctlp_SV,
+                ct_FF_svBase := ctlp_FF_svBase,
+                ct_FF_mv => ctlp_FF_MV );
+
+            ctlp_MV1 := ctlp_MV1 + ctlp_FF_MV;
+        END_IF; // AT_ok
+
+    ELSIF ctlp_runStop=3 THEN
+        ctlp_MV2 := 0; // Ctest has no cooling result
+        myCtest(
+            C_test_stage := ctlp_stage,
+            C_test_count := ctlp_test_count,
+            SV := ctlp_SV,
+            PV := ctlp_PV,
+            ff_pwm => ctlp_test_pwm,
+            ff_offset => ctlp_test_offset,
+            error => ctlp_test_error,
+            pidOutput => ctlp_test_pidOutput,
+            MV1 => ctlp_test_mv);
+
+        ctlp_MV1 := DL_Corner.DINT_TO_INT(x := ctlp_test_mv );
+
+    ELSE
+        ctlp_MV1 := 0;
+        ctlp_MV2 := 0;
+    END_IF; // ctlp_runStop
 ELSE
     ctlp_MV1 := 0;
     ctlp_MV2 := 0;
 END_IF; // controlScanPermit
-	
-		
-//2.1 L05 APP_AlarmLogic: only publish current, checked results.
+
+// [L05-04] APP_AlarmLogic
+// Evaluate Alarm -> Logic from current valid PV/configuration.
 alarmResultValid := FALSE;
 logicResultValid := FALSE;
 IF sensorInputValid_CH1 AND sensorConfigValid_CH1 THEN
-myAlarm( 
-	PV :=  ctlp_PV , 
-	SV :=  ctlp_SV  , 
-	alarmMode :=  myAlarmMode , 
-	alarmH_value :=   myAlarmH_value, 
-	alarmL_value :=  myAlarmL_value , 
-	alarmClear :=  myAlarmClear  , 
-	alarmPeakH =>  myAlarmPeakH_value , 
-	alarmPeakL =>  myAlarmPeakL_value, 
-	alarmFunctionOption := myAlarmOption   , 
-	alarmOutput => ctlp_DO  );
-	
+    myAlarm(
+        PV := ctlp_PV,
+        SV := ctlp_SV,
+        alarmMode := myAlarmMode,
+        alarmH_value := myAlarmH_value,
+        alarmL_value := myAlarmL_value,
+        alarmClear := myAlarmClear,
+        alarmPeakH => myAlarmPeakH_value,
+        alarmPeakL => myAlarmPeakL_value,
+        alarmFunctionOption := myAlarmOption,
+        alarmOutput => ctlp_DO );
 
-// Alarm is a binary result in this POU (used as 0/1 by the protection logic).
-alarmResultValid := (ctlp_DO = 0) OR (ctlp_DO = 1);
-// Do not cast an unexpected signed Alarm result to UINT or call Logic with it.
-IF alarmResultValid THEN
-    myLogic( 
-		input1 := INT_TO_UINT( x :=  ctlp_DO)  , 
-		input2 :=  1 , 
-		input3 :=  1 , 
-		input4 :=  1 , 
-		input1_revEN :=  0 , 
-		input2_revEN :=  0 , 
-		input3_revEN :=  0  , 
-		input4_revEN :=  0 , 
-		logic_type :=  1 , 
-		logic_resultOut_rev := 0   , 
-		logic_result =>  mylogic1_result );
-    logicResultValid := mylogic1_result <= 15;
-END_IF; // valid Alarm
-
+    // Alarm is a binary result in this POU (used as 0/1 by the protection logic).
+    alarmResultValid := (ctlp_DO = 0) OR (ctlp_DO = 1);
+    // Do not cast an unexpected signed Alarm result to UINT or call Logic with it.
+    IF alarmResultValid THEN
+        myLogic(
+            input1 := INT_TO_UINT( x := ctlp_DO),
+            input2 := 1,
+            input3 := 1,
+            input4 := 1,
+            input1_revEN := 0,
+            input2_revEN := 0,
+            input3_revEN := 0,
+            input4_revEN := 0,
+            logic_type := 1,
+            logic_resultOut_rev := 0,
+            logic_result => mylogic1_result );
+        logicResultValid := mylogic1_result <= 15;
+    END_IF; // valid Alarm
 END_IF; // valid sensor AND configuration for Alarm / Logic
 
+// [L05-05] APP_SystemEvent
+// Post-control protection: resolve invalid Alarm result, then overtemperature.
 // An invalid current Alarm result cannot provide the existing heat protection.
 IF sensorInputValid_CH1 AND sensorConfigValid_CH1 AND (NOT alarmResultValid) THEN
     controlScanPermit := FALSE;
@@ -322,7 +320,6 @@ IF sensorInputValid_CH1 AND sensorConfigValid_CH1 AND (NOT alarmResultValid) THE
     ctlp_MV2 := 0;
 END_IF;
 
-//2.3 L05 APP_SystemEvent / TaskDelegate
 // Existing alarm-based overtemperature trigger retained; no cooling hardware connected.
 IF systemMode = 3 THEN
     // Latched protection, including the scan that recovers. Never restart automatically.
@@ -331,13 +328,17 @@ IF systemMode = 3 THEN
     ctlp_runStop := 0;
     ctlp_stage := 1;
     re_At := 0;
-    IF sensorInputValid_CH1 AND sensorConfigValid_CH1 AND alarmResultValid AND (NOT sensorTransitionBlock_CH1) AND (sensorRawPV_CH1 < 350) AND (ctlp_PV < 350) AND (ctlp_DO = 0) THEN
+    IF sensorInputValid_CH1 AND sensorConfigValid_CH1 AND alarmResultValid
+        AND (NOT sensorTransitionBlock_CH1)
+        AND (sensorRawPV_CH1 < 350) AND (ctlp_PV < 350)
+        AND (ctlp_DO = 0) THEN
         systemMode := 1;
         ctlp_MV_fan := 0;
     ELSE
         ctlp_MV_fan := 999; // diagnostic only: CH2 remains disconnected
     END_IF;
-ELSIF sensorInputValid_CH1 AND sensorConfigValid_CH1 AND alarmResultValid AND (systemMode = 1) AND (ctlp_MV1 > 0) AND (ctlp_DO = 1) THEN
+ELSIF sensorInputValid_CH1 AND sensorConfigValid_CH1 AND alarmResultValid
+    AND (systemMode = 1) AND (ctlp_MV1 > 0) AND (ctlp_DO = 1) THEN
     // Detect and stop in the same scan, even if the PV is below the release threshold.
     systemMode := 3;
     ctlp_MV1 := 0;
@@ -348,7 +349,8 @@ ELSIF sensorInputValid_CH1 AND sensorConfigValid_CH1 AND alarmResultValid AND (s
     ctlp_MV_fan := 999; // diagnostic only
 END_IF;
 
-//2.4 L05 APP_DO_Output: select current command, then map via L03.
+// [L05-06] APP_DO_Output
+// Select current command after system event, then map via L03.
 // A latched protection override, if enabled, takes precedence over sensor fault.
 // Default: DO0 indicator bit set on sensor fault or latched protection.
 doRequest := 0;
@@ -394,6 +396,7 @@ myDO_Output(
     Status => doOutputStatus
 );
 
+// [L05-07] APP_PWM_Output
 //3. Output PWM - L05 assembly (L04 calculation -> L03 mapping)
 // Each channel is evaluated every scan. Save the final mapped value,
 // not the calculation request, as the next scan's PWM_PRE.
