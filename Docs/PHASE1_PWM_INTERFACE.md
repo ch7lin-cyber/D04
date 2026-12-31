@@ -1,5 +1,7 @@
 # D04 Phase 1 — PWM 功能鏈與介面契約
 
+> Phase 6 版本註記：原本 Phase 1 的比例公式為歷史紀錄。使用者在 Phase 6 確認改為直接限幅，以避免 PID limit 再縮放一次；FN_outPWM_K 的 IN/OUT 接腳不變。 [PHASE6_PLC_INTEGRATION.md](PHASE6_PLC_INTEGRATION.md)
+
 基準：branch1 / e0ea1f3d（2026-12-30）
 
 ## 1. 分層與責任

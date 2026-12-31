@@ -13,6 +13,8 @@ RANGE = Program("SVC_AnalogInputConfig.csv", "SVC_AnalogInputConfig.txt")
 TYPE = Program("FB_/FB_sensorTypeCheck.CSV", "FB_/FB_sensorTypeCheck.txt")
 CLAMP = Program("FN/FN_MAX_min.CSV", "FN/FN_MAX_min.txt")
 DO = Program("SVC_DO_Output.csv", "SVC_DO_Output.txt")
+LIMITS = Program("FN/FN_ValidateMVLimits.csv", "FN/FN_ValidateMVLimits.txt")
+NORMALIZE = Program("FN/FN_ControlMV_Normalize.csv", "FN/FN_ControlMV_Normalize.txt")
 CONFIG = Program("FB_/FB_ValidateControlConfig.CSV", "FB_/FB_ValidateControlConfig.txt")
 APP = Program("POU_QS5_1.CSV", "POU_QS5_1.txt", include_globals=True)
 
@@ -40,6 +42,8 @@ class ScanHarness:
         self.alarm = 0
         self.logic_override = None
         self.pid_mv = 500
+        self.ff_mv = 0
+        self.ctest_mv = 200
         self.at_mv = 400
         self.filter_override = None
         self.at_finished = False
@@ -48,7 +52,7 @@ class ScanHarness:
                        "mySensorTypeCheck": TYPE, "FN_MAX_min": CLAMP,
                        "myDO_Output": DO, "myControlConfigActive_CH1": CONFIG,
                        "myAnalogInputConfigReq_CH1": RANGE, "myControlConfigReq_CH1": CONFIG,
-                       "myAnalogInputConfigApply_CH1": RANGE}
+                       "myAnalogInputConfigApply_CH1": RANGE, "FN_ControlMV_Normalize": NORMALIZE, "FN_ValidateMVLimits": LIMITS}
         self.install_stubs()
 
     def stub(self, name, inputs, outputs, inouts, handler):
@@ -68,11 +72,11 @@ class ScanHarness:
                              "PID_err":a["SV"]-a["PV"], "PID_sv2DOF":a["SV"], "PID_I_preload":0})
         self.stub("FN_FFcontrol_Linear",
                   "ct_FFGain ct_FFGainBase ct_FF_sv ct_FF_svBase", "ct_FF_mv", "",
-                  lambda a: {"ct_FF_mv":0})
+                  lambda a: {"ct_FF_mv":self.ff_mv})
         self.stub("myCtest", "SV PV", "ff_pwm ff_offset error pidOutput MV1",
                   "C_test_stage C_test_count",
                   lambda a: {"C_test_stage":3, "C_test_count":a["C_test_count"]+1,
-                             "ff_pwm":0, "ff_offset":0,"error":0,"pidOutput":0,"MV1":200})
+                             "ff_pwm":0, "ff_offset":0,"error":0,"pidOutput":0,"MV1":self.ctest_mv})
         self.stub("myAlarm", "PV SV alarmMode alarmH_value alarmL_value alarmClear alarmFunctionOption",
                   "alarmPeakH alarmPeakL alarmOutput", "",
                   lambda a: {"alarmPeakH":a["PV"],"alarmPeakL":a["PV"],"alarmOutput":self.alarm})

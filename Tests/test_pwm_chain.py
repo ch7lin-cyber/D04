@@ -217,15 +217,15 @@ class TestPwmCalculation(unittest.TestCase):
     def test_mapping_vectors(self):
         for mv, lo, hi, expected in [
             (0,0,1000,0), (500,0,1000,500), (1000,0,1000,1000),
-            (500,0,800,400), (500,200,800,500), (-100,0,1000,0),
-            (1200,0,1000,1000), (333,0,800,266), (0,200,800,200),
-            (500,300,300,300), (1000,0,0,0)
+            (500,0,800,500), (500,200,800,500), (-100,0,1000,0),
+            (1200,0,1000,1000), (333,0,800,333), (0,200,800,200),
+            (500,300,300,300), (1000,0,0,0), (800,0,800,800), (900,0,800,800), (50,200,800,200)
         ]:
             with self.subTest(mv=mv, lo=lo, hi=hi):
                 self.assertEqual(fn(MV_IN=mv,PWM_MIN=lo,PWM_MAX=hi),(expected,0))
 
     def test_full_int_input_span(self):
-        self.assertEqual(fn(MV_MIN=-32768,MV_MAX=32767,MV_IN=0),(500,0))
+        self.assertEqual(fn(MV_MIN=-32768,MV_MAX=32767,MV_IN=0),(0,0))
         self.assertEqual(fn(MV_MIN=-32768,MV_MAX=32767,MV_IN=32767),(1000,0))
 
     def test_invalid_configuration(self):
@@ -259,7 +259,7 @@ class TestPwmCalculation(unittest.TestCase):
             for mv in range(1001):
                 pwm, status = fn(MV_IN=mv,PWM_MIN=low,PWM_MAX=high)
                 self.assertEqual(status,0)
-                self.assertEqual(pwm,low+mv*(high-low)//1000)
+                self.assertEqual(pwm,max(low,min(high,mv)))
                 self.assertGreaterEqual(pwm,last)
                 last = pwm
 
@@ -277,13 +277,13 @@ class TestOutputService(unittest.TestCase):
 class TestL05Wiring(unittest.TestCase):
     def scan(self, **values):
         return APP.run({"ctlp_MV1_H":800,"ctlp_MV2_H":1000,
-                        "controlScanPermit":True,"sensorInputValid_CH1":True,"sensorConfigValid_CH1":True,
+                        "controlScanPermit":True,"sensorInputValid_CH1":True,"sensorConfigValid_CH1":True,"controlMVLimitsValid":True,
                         "systemMode":1,"ctlp_runStop":1,**values},CALLS)
 
     def test_cooling_request_and_ch1_mirror(self):
         out=self.scan(ctlp_MV1=500,ctlp_MV2=650)
         self.assertEqual([out[k] for k in ("MV_CH1","MV_CH2","MV_CH9","MV_CH1_pre","MV_CH2_pre")],
-                         [400,0,400,400,0])
+                         [500,0,500,500,0])
         self.assertEqual((out["pwmCH2_request"],out["pwmCH2_status"]),(650,0))
 
     def test_cooling_reserved_always_disabled(self):
@@ -313,7 +313,7 @@ class TestL05Wiring(unittest.TestCase):
         self.assertEqual((bad["pwmCH1_status"],bad["MV_CH1"],bad["MV_CH9"],bad["MV_CH1_pre"],bad["MV_CH2"]),
                          (2,0,0,0,0))
         good=self.scan(ctlp_MV1=500,MV_CH1_pre=bad["MV_CH1_pre"])
-        self.assertEqual((good["pwmCH1_status"],good["MV_CH1"]),(0,400))
+        self.assertEqual((good["pwmCH1_status"],good["MV_CH1"]),(0,500))
 
 
 if __name__ == "__main__":

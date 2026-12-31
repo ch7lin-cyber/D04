@@ -1,5 +1,7 @@
 # D04 Phase 5 — L05 Task Assembly
 
+> Phase 6 版本註記：Phase 6 已增加 CV/MV 數值限幅及控制上下限驗證；目前圖面和 Pin Map 以最新生成版為準。 [PHASE6_PLC_INTEGRATION.md](PHASE6_PLC_INTEGRATION.md)
+
 > 版本註記：本文記錄 Phase 5 重構當時的基準與 SHA-256；Phase 5A 已調整 Sensor Configuration 分層與接線。Draw.io / Pin Map 為最新自動生成版，請以新文件及現行程式為準。 [PHASE5A_SENSOR_LAYER_CORRECTION.md](PHASE5A_SENSOR_LAYER_CORRECTION.md)
 
 基準：branch1 / 85853591d5e40568686bb80267c68deb41dc0686

@@ -1,0 +1,4 @@
+Class,Identifiers,Address,Type,Initial Value,Comment
+VAR_INPUT,MV_MIN,,INT,0,Controller lower output limit
+VAR_INPUT,MV_MAX,,INT,1000,Controller upper output limit
+VAR_OUTPUT,Status,,UINT,0,0 OK / 1 lower outside 0..1000 / 2 upper outside 0..1000 / 3 inverted

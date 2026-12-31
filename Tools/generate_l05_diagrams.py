@@ -29,17 +29,17 @@ SECTIONS = [
      "SVC_AnalogInputConfig query / apply", "ApplyStatus / current Type, SV, Alarm"),
     ("01", "APP_SensorProcessing", "snapshot / range / active config / LPF", "type check, control config, LPF",
      "SVC_AnalogInput + Config query", "PV / sensorInputValid / sensorConfigValid"),
-    ("02", "APP_TaskDelegate_PreControl", "fault / type change / recovery", "—", "—",
+    ("02", "APP_TaskDelegate_PreControl", "limits / fault / type change / recovery", "FN_ValidateMVLimits ×2", "—",
      "systemMode / controlScanPermit / Stop"),
-    ("03", "APP_ControlLoop", "re-AT / select AT, PID+FF, Ctest or Stop", "AT / PID / FF / Ctest",
-     "—", "ctlp_MV1 / ctlp_MV2 / stage / AT_ok"),
+    ("03", "APP_ControlLoop", "re-AT / select AT, PID+FF, Ctest or Stop", "AT / PID / FF / Ctest / MV normalize",
+     "—", "wide MV / normalized MV / controlMVStatus"),
     ("04", "APP_AlarmLogic", "valid PV + config → Alarm → Logic", "Alarm / Logic",
      "—", "ctlp_DO / mylogic1_result / validity"),
     ("05", "APP_SystemEvent", "invalid Alarm / overtemperature latch", "—", "—",
      "final mode / RunStop / MV / fan request"),
     ("06", "APP_DO_Output", "fault priority / source select", "—", "SVC_DO_Output",
      "DO_PIN %MW91 (DO0…3)"),
-    ("07", "APP_PWM_Output", "calculate / permission / final history", "FN_outPWM_K (CH1, CH2)",
+    ("07", "APP_PWM_Output", "direct limit / permission / final history", "FN_outPWM_K direct limit (CH1/2)",
      "SVC_PWM_Output CH1, CH2, CH9", "MV_CH1 %MW108 / CH2 %MW109 / CH9 %MW116"),
 ]
 TYPE = {
@@ -54,6 +54,8 @@ TYPE = {
     "myDELTA_DT_AT":"DL_SSM_CTRL_LIB.FB_AT",
     "myDELTA_DT_PID_FB":"DL_SSM_CTRL_LIB.FB_PID_FB_CONTROL",
     "FN_FFcontrol_Linear":"FN_FFcontrol_Linear (external)",
+    "FN_ControlMV_Normalize":"FN_ControlMV_Normalize",
+    "FN_ValidateMVLimits":"FN_ValidateMVLimits",
     "myCtest":"DL_SSM_FB_LIB.DFB_myCtest",
     "myAlarm":"DL_SSM_FB_LIB.DFB_APP_USER_ALARM",
     "myLogic":"DL_SSM_FB_LIB.DFB_APP_USER_LOGIC",
@@ -202,6 +204,7 @@ def pins_page(doc,title,entries,note):
         col=min(range(2),key=lambda n:col_y[n])
         y=col_y[col]
         caption=name
+        if name=="FN_ValidateMVLimits":caption+=f" ({'CH1' if any(v=='ctlp_MV1_L' for _,_,v in pins) else 'CH2'})"
         if name=="FN_outPWM_K":caption+=f" ({'CH1' if any(v=='ctlp_MV1' for _,_,v in pins) else 'CH2'})"
         layout.append((30+805*col,y,name,pins,caption))
         col_y[col]+=65+len(pins)*27+13+24
@@ -214,7 +217,7 @@ def state(doc):
         "Mode 3 is latched; input and configuration faults never release it. All transitions are in L05.")
     normal=p.box(80,215,300,105,"Mode 1\nNormal control / stopped","L05",17,True)
     input_fault=p.box(540,135,300,100,"Mode 2\nSensor input invalid","fault",17,True)
-    config_fault=p.box(540,365,300,100,"Mode 4\nConfiguration invalid","fault",17,True)
+    config_fault=p.box(540,365,300,100,"Mode 4\nSensor / MV limits invalid","fault",17,True)
     protection=p.box(1070,215,320,105,"Mode 3\nOvertemperature latched","fault",17,True)
     p.edge(normal,input_fault,"PV invalid",exit=(1,.25),entry=(0,.5))
     p.edge(normal,config_fault,"PV valid / config invalid",exit=(1,.75),entry=(0,.5))
@@ -231,10 +234,10 @@ def state(doc):
     p.label(900,345,535,90,"Mode 3 remains latched on invalid PV/config/Alarm, active Alarm, "
             "or temperature not below 350 (35.0°C).",14,True,color="#B91C1C")
     p.box(80,650,610,210,"DO priority (L05-06)\n1. Mode 3 override → mask 1 (default)\n"
-          "2. PV invalid → fault mask 1\n3. Configuration invalid → fault mask 1\n"
+          "2. PV invalid → fault mask 1\n3. Sensor / MV limit configuration invalid → fault mask 1\n"
           "4. Invalid mode / Alarm / source / Logic → 0\n5. Otherwise valid Logic or Alarm",
           "L05",15)
-    p.box(740,650,650,210,"PWM permission (L05-07)\nCH1: valid PV + valid config + permit + Mode 1\n"
+    p.box(740,650,650,210,"PWM permission (L05-07)\nCH1: valid PV + config + MV limits + permit + Mode 1\n"
           "+ Run/Test + positive MV + PWM status=0\nCH2: enable FALSE (reserved cooling fan)\n"
           "CH9: mirror final CH1 command\nStop/fault → final heating command 0",
           "L05",15)
@@ -243,13 +246,13 @@ def state(doc):
 
 def create():
     calls=calls_from_source()
-    assert len(calls)==20, f"Unexpected number of call sites: {len(calls)}"
+    assert len(calls)==23, f"Unexpected number of call sites: {len(calls)}"
     doc=ET.Element("mxfile",host="app.diagrams.net",compressed="true",type="device")
     sequence(doc)
     pins_page(doc,"02 — Configuration Request Pins",[c for c in calls if c[0]=="00"],
               "L03 type query → L04 control-value validation → L05 authorization → L03 type mapping.")
-    pins_page(doc,"03 — Sensor Processing Pins",[c for c in calls if c[0]=="01"],
-              "L03 snapshot + type capability. L04 change detection, control-value validation and LPF.")
+    pins_page(doc,"03 — Sensor / Pre-Control Pins",[c for c in calls if c[0] in ("01","02")],
+              "L03 snapshot + type capability. L04 change detection, control-value validation, LPF and MV limits.")
     pins_page(doc,"04 — Control Loop Pins",[c for c in calls if c[0]=="03"],
               "AT, PID+FF or Ctest selected by L05. Two-headed source lines denote existing inferred IN_OUT pins.")
     pins_page(doc,"05 — Alarm / Logic Pins",[c for c in calls if c[0]=="04"],
@@ -284,6 +287,7 @@ def create():
         "`=>` is an output binding. The type column is the bound POU/global variable type or expression result, not an assertion of an external FB pin declaration. External FB declarations and physical I/O polarity are not verified.", ""]
     for section,name,pins in calls:
         suffix=""
+        if name=="FN_ValidateMVLimits":suffix=" (CH1)" if any(v=="ctlp_MV1_L" for _,_,v in pins) else " (CH2)"
         if name=="FN_outPWM_K":suffix=" (CH1)" if any(v=="ctlp_MV1" for _,_,v in pins) else " (CH2)"
         md += [f"## L05-{section} — {name}{suffix}", "", f"Layer: {LABELS.get(name,'L04')}; Type: `{TYPE[name]}`", "",
                "| Pin | ST binding | L05 argument / destination | Binding type |", "|---|---|---|---|"]

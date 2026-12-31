@@ -1,0 +1,4 @@
+Class,Identifiers,Address,Type,Initial Value,Comment
+VAR_INPUT,MV_IN,,DINT,0,Wide signed control result
+VAR_OUTPUT,MV_OUT,,INT,0,Normalized request in 0.1 percent (0..1000)
+VAR_OUTPUT,Status,,UINT,0,0 normal / 1 low clip / 2 high clip

@@ -110,6 +110,26 @@ Layer: L04; Type: `FN_sensorLPF (external)`
 | `sensorLPF_alpha` | `:=` | `sensorLPF_alpha` | `INT` |
 | `sensorLPF_ValueCal` | `=>` | `sensorPV_candidate_CH1` | `INT` |
 
+## L05-02 — FN_ValidateMVLimits (CH1)
+
+Layer: L04; Type: `FN_ValidateMVLimits`
+
+| Pin | ST binding | L05 argument / destination | Binding type |
+|---|---|---|---|
+| `MV_MIN` | `:=` | `ctlp_MV1_L` | `INT` |
+| `MV_MAX` | `:=` | `ctlp_MV1_H` | `INT` |
+| `Status` | `=>` | `controlMV1LimitStatus` | `UINT` |
+
+## L05-02 — FN_ValidateMVLimits (CH2)
+
+Layer: L04; Type: `FN_ValidateMVLimits`
+
+| Pin | ST binding | L05 argument / destination | Binding type |
+|---|---|---|---|
+| `MV_MIN` | `:=` | `ctlp_MV2_L` | `INT` |
+| `MV_MAX` | `:=` | `ctlp_MV2_H` | `INT` |
+| `Status` | `=>` | `controlMV2LimitStatus` | `UINT` |
+
 ## L05-03 — myDELTA_DT_AT
 
 Layer: L04; Type: `DL_SSM_CTRL_LIB.FB_AT`
@@ -199,6 +219,16 @@ Layer: L04; Type: `DL_SSM_FB_LIB.DFB_myCtest`
 | `error` | `=>` | `ctlp_test_error` | `DINT` |
 | `pidOutput` | `=>` | `ctlp_test_pidOutput` | `DINT` |
 | `MV1` | `=>` | `ctlp_test_mv` | `DINT` |
+
+## L05-03 — FN_ControlMV_Normalize
+
+Layer: L04; Type: `FN_ControlMV_Normalize`
+
+| Pin | ST binding | L05 argument / destination | Binding type |
+|---|---|---|---|
+| `MV_IN` | `:=` | `controlMV1Wide` | `DINT` |
+| `MV_OUT` | `=>` | `ctlp_MV1` | `INT` |
+| `Status` | `=>` | `controlMVStatus` | `UINT` |
 
 ## L05-04 — myAlarm
 

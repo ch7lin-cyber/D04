@@ -1,5 +1,7 @@
 # D04 Phase 5A — Sensor Configuration layer correction
 
+> Phase 6 版本註記：Phase 6 在 L05-02、03、06、07 增加控制上下限驗證、wide MV 正規化及直接 PWM 限幅；Sensor configuration 分層維持本文件的方案。 [PHASE6_PLC_INTEGRATION.md](PHASE6_PLC_INTEGRATION.md)
+
 基準：branch1 / 42294a5df28d413e1fc650ad7580228709a50987
 
 依使用者確認，Sensor Type 設定與 D04 專用支援型別／量測範圍屬於 Analog Input Service，而非通用 L04 FB。調整分層後保留 Phase 4 的設定驗證與 Phase 5 的八階段 scan 順序。

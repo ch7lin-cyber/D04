@@ -58,7 +58,7 @@ VAR,ctlp_FF_MV,,INT,,FF output
 VAR,systemMode,,UINT,1,"1.control mode
 2.Invalid sensor input
 3. over temperature mode
-4. Invalid sensor configuration"
+4. Invalid sensor or control limit configuration"
 VAR,myAlarmH_value,,INT,1750,alarm value high
 VAR,myAlarmL_value,,INT,100,alarm value low
 VAR,MV_CH2_pre,,INT,0,Previous final mapped PWM
@@ -104,7 +104,7 @@ VAR,sensorTypeKnown_CH1,,BOOL,FALSE,Previous type available
 VAR,sensorTypeChanged_CH1,,BOOL,FALSE,Sensor type changed this scan
 VAR,sensorRawValid_CH1,,BOOL,FALSE,Raw word validity from L03
 VAR,sensorRawStatus_CH1,,UINT,1,L03 raw status
-VAR,sensorLimitStatus_CH1,,UINT,1,L04 range lookup status
+VAR,sensorLimitStatus_CH1,,UINT,1,L03 range lookup status
 VAR,sensorInputValid_CH1,,BOOL,FALSE,Combined L05 validity for control
 VAR,sensorInputStatus_CH1,,UINT,1,0 OK / 1 raw error / 2 unsupported type / 3 reserved / 4 raw outside range / 5 filtered outside range
 VAR,sensorFilterReady_CH1,,BOOL,FALSE,Valid LPF history available
@@ -120,7 +120,7 @@ VAR,doProtectionOverrideEnable,,BOOL,TRUE,Enable latched protection indicator ma
 VAR,doProtectionMask,,INT,1,Protection mask (default DO0 indicator)
 VAR,doRequest,,INT,0,L05 requested 4-bit output mask
 VAR,doOutputEnable,,BOOL,FALSE,L05 output permission
-VAR,doDecisionReason,,UINT,4,0 Logic / 1 Alarm / 2 sensor fault / 3 protection / 4 source / 5 alarm / 6 logic / 7 mode / 8 configuration fault
+VAR,doDecisionReason,,UINT,4,0 Logic / 1 Alarm / 2 sensor fault / 3 protection / 4 source / 5 alarm / 6 logic / 7 mode / 8 configuration fault / 9 control limit fault
 VAR,doOutputStatus,,UINT,1,L03 mapping status
 VAR,myDO_Output,,SVC_DO_Output,,L03 DO[0..3] service instance
 VAR,myControlConfigActive_CH1,,FB_ValidateControlConfig,,L04 active configuration validation
@@ -148,3 +148,8 @@ VAR,sensorConfigReqAlarmLSnapshot_CH1,,INT,100,Request alarm L captured on Apply
 VAR,sensorConfigReqTypeEcho_CH1,,UINT,0,Query echoes current type (not mapped)
 VAR,sensorConfigActiveTypeEcho_CH1,,UINT,0,Active query echo (not mapped)
 VAR,sensorConfigMapStatus_CH1,,UINT,1,L03 apply mapping status
+VAR,controlMV1Wide,,DINT,0,Current wide heating result before normalization
+VAR,controlMVStatus,,UINT,0,0 normal / 1 low clip / 2 high clip
+VAR,controlMV1LimitStatus,,UINT,0,L04 heating limit status
+VAR,controlMV2LimitStatus,,UINT,0,L04 cooling limit status
+VAR,controlMVLimitsValid,,BOOL,FALSE,Both controller output ranges valid

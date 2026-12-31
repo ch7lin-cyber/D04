@@ -1,4 +1,4 @@
-// L04 - Stateless linear PWM mapping.
+// L04 - Stateless direct PWM limit (no proportional remapping).
 // PWM 0..1000 corresponds to 0..100.0 percent.
 // No global I/O or system state access. No output permission decision.
 PWM_OUT := 0;
@@ -11,7 +11,7 @@ ELSIF (PWM_MIN < 0) OR (PWM_MAX > 1000) OR (PWM_MAX < PWM_MIN) THEN
 ELSIF StepEnable AND (StepSize <= 0) THEN
     Status := 3;
 ELSE
-    // Convert to DINT before subtracting or multiplying.
+    // Convert to DINT before comparisons and step arithmetic.
     mv_clamped := INT_TO_DINT(x := MV_IN);
     IF MV_IN < MV_MIN THEN
         mv_clamped := INT_TO_DINT(x := MV_MIN);
@@ -19,10 +19,13 @@ ELSE
         mv_clamped := INT_TO_DINT(x := MV_MAX);
     END_IF;
 
-    mv_span := INT_TO_DINT(x := MV_MAX) - INT_TO_DINT(x := MV_MIN);
-    pwm_span := INT_TO_DINT(x := PWM_MAX) - INT_TO_DINT(x := PWM_MIN);
-    pwm_target := INT_TO_DINT(x := PWM_MIN)
-        + ((mv_clamped - INT_TO_DINT(x := MV_MIN)) * pwm_span) / mv_span;
+    // Direct saturation: do not scale an already limited PID MV again.
+    pwm_target := mv_clamped;
+    IF pwm_target < INT_TO_DINT(x := PWM_MIN) THEN
+        pwm_target := INT_TO_DINT(x := PWM_MIN);
+    ELSIF pwm_target > INT_TO_DINT(x := PWM_MAX) THEN
+        pwm_target := INT_TO_DINT(x := PWM_MAX);
+    END_IF;
 
     pwm_result := pwm_target;
 

@@ -11,6 +11,7 @@ from test_sensor_chain import ScanHarness
 ROOT = Path(__file__).resolve().parents[1]
 START = ["myAnalogInput_CH1", "mySensorTypeCheck", "myAnalogInputConfigActive_CH1", "myControlConfigActive_CH1"]
 APPLY = ["myAnalogInputConfigReq_CH1", "myControlConfigReq_CH1", "myAnalogInputConfigApply_CH1"]
+PRE = ["FN_ValidateMVLimits","FN_ValidateMVLimits"]
 END = ["myDO_Output", "FN_outPWM_K", "myPWM_Output_CH1",
        "FN_outPWM_K", "myPWM_Output_CH2", "myPWM_Output_CH9"]
 
@@ -60,10 +61,10 @@ class TestTaskSequence(unittest.TestCase):
         h = TraceScan()
         h.at_finished = True
         h.scan(ctlp_runStop=1, AT_ok=0)
-        self.assertEqual(h.names(), START + ["myDELTA_DT_AT", "myAlarm", "myLogic"] + END)
+        self.assertEqual(h.names(), START + PRE + ["myDELTA_DT_AT", "FN_ControlMV_Normalize", "myAlarm", "myLogic"] + END)
         s = h.scan()
-        self.assertEqual(h.names(), START + ["FN_sensorLPF", "myDELTA_DT_PID_FB",
-                                             "FN_FFcontrol_Linear", "myAlarm", "myLogic"] + END)
+        self.assertEqual(h.names(), START + ["FN_sensorLPF"] + PRE + ["myDELTA_DT_PID_FB",
+                                             "FN_FFcontrol_Linear", "FN_ControlMV_Normalize", "myAlarm", "myLogic"] + END)
         self.assertEqual((s["MV_CH1"], s["MV_CH9"], s["MV_CH2"]), (500,500,0))
 
     def test_apply_precedes_snapshot_and_blocks_changed_type(self):
@@ -72,7 +73,7 @@ class TestTaskSequence(unittest.TestCase):
         s = h.scan(sensorConfigApply_CH1=True, sensorConfigReqType_CH1=3,
                    sensorConfigReqSV_CH1=3000, sensorConfigReqAlarmH_CH1=3500,
                    sensorConfigReqAlarmL_CH1=100)
-        self.assertEqual(h.names(), APPLY + START + ["myAlarm","myLogic"] + END)
+        self.assertEqual(h.names(), APPLY + START + PRE + ["FN_ControlMV_Normalize","myAlarm","myLogic"] + END)
         self.assertEqual((s["sensorType_CH1_snapshot"],s["ctlp_runStop"],s["MV_CH1"]),(3,0,0))
         self.assertEqual(h.trace[3][1]["sensorType_IN"],3)
 
@@ -104,9 +105,9 @@ class TestTaskSequence(unittest.TestCase):
     def test_ctest_and_stop_still_evaluate_alarm(self):
         h = TraceScan()
         h.scan(ctlp_runStop=3)
-        self.assertEqual(h.names(), START + ["myCtest","myAlarm","myLogic"] + END)
+        self.assertEqual(h.names(), START + PRE + ["myCtest","FN_ControlMV_Normalize","myAlarm","myLogic"] + END)
         h.scan(ctlp_runStop=0)
-        self.assertEqual(h.names(), START + ["FN_sensorLPF","myAlarm","myLogic"] + END)
+        self.assertEqual(h.names(), START + ["FN_sensorLPF"] + PRE + ["FN_ControlMV_Normalize","myAlarm","myLogic"] + END)
 
     def test_fault_paths_still_map_all_outputs_each_scan(self):
         for fault in [{"PV_CH1":-32768},{"ctlp_SV":13001}]:
@@ -115,7 +116,7 @@ class TestTaskSequence(unittest.TestCase):
                 h.scan(ctlp_runStop=1,AT_ok=1)
                 s = h.scan(**fault)
                 middle = [] if "PV_CH1" in fault else ["FN_sensorLPF"]
-                self.assertEqual(h.names(), START + middle + END)
+                self.assertEqual(h.names(), START + middle + PRE + ["FN_ControlMV_Normalize"] + END)
                 self.assertEqual((s["DO_PIN"],s["MV_CH1"],s["MV_CH2"],s["MV_CH9"]),(1,0,0,0))
                 self.assertFalse(h.trace[-4][1]["outputEnable"])
                 self.assertFalse(h.trace[-1][1]["outputEnable"])
@@ -124,8 +125,8 @@ class TestTaskSequence(unittest.TestCase):
         h = TraceScan()
         h.alarm = 1
         s = h.scan(ctlp_runStop=1,AT_ok=1)
-        self.assertEqual(h.names(), START + ["myDELTA_DT_PID_FB","FN_FFcontrol_Linear",
-                                             "myAlarm","myLogic"] + END)
+        self.assertEqual(h.names(), START + PRE + ["myDELTA_DT_PID_FB","FN_FFcontrol_Linear",
+                                             "FN_ControlMV_Normalize","myAlarm","myLogic"] + END)
         self.assertEqual((s["systemMode"],s["DO_PIN"],s["MV_CH1"],s["MV_CH2"],s["MV_CH9"]),
                          (3,1,0,0,0))
         self.assertEqual(h.trace[-6][1]["DO_IN"],1)

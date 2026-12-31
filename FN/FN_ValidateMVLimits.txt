@@ -1,0 +1,10 @@
+// L04: validate controller limit configuration before calling PID/AT.
+// The inclusive 0..1000 domain and equal bounds match the PWM contract.
+Status := 0;
+IF (MV_MIN < 0) OR (MV_MIN > 1000) THEN
+    Status := 1;
+ELSIF (MV_MAX < 0) OR (MV_MAX > 1000) THEN
+    Status := 2;
+ELSIF MV_MIN > MV_MAX THEN
+    Status := 3;
+END_IF;

@@ -10,8 +10,6 @@ VAR_INPUT,StepSize,,INT,100,Maximum change per call when enabled
 VAR_OUTPUT,PWM_OUT,,INT,0,Calculated PWM request
 VAR_OUTPUT,Status,,UINT,0,0 OK / 1 invalid MV range / 2 invalid PWM range / 3 invalid step size
 VAR,mv_clamped,,DINT,,
-VAR,mv_span,,DINT,,
-VAR,pwm_span,,DINT,,
 VAR,pwm_target,,DINT,,
 VAR,pwm_result,,DINT,,
 VAR,pwm_delta,,DINT,,

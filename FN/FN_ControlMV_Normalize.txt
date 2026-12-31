@@ -1,0 +1,12 @@
+// L04: normalize the full DINT domain before narrowing to INT.
+// User policy: every value outside 0..1000 saturates, never wraps.
+MV_OUT := 0;
+Status := 0;
+IF MV_IN < 0 THEN
+    Status := 1;
+ELSIF MV_IN > 1000 THEN
+    MV_OUT := 1000;
+    Status := 2;
+ELSE
+    MV_OUT := DL_Corner.DINT_TO_INT(x := MV_IN);
+END_IF;
