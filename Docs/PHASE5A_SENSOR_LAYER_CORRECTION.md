@@ -10,7 +10,7 @@
 
 | 原檔案／類型 | 新檔案／類型 | Layer | 責任 |
 |---|---|---|---|
-| FB_/FB_checkSensorLimitation.CSV/.txt | SVC_AnalogInputConfig.csv/.txt | L03 | D04 型別 capability、0.1°C range lookup、經 L05 許可的 Sensor Type mapping |
+| FB_/FB_checkSensorLimitation.CSV/.txt | SVC_AnalogInputConfig.csv/.txt | L03 | D04 型別 capability、engineering range lookup、經 L05 許可的 Sensor Type mapping |
 | FB_/FB_USER_configSensor.CSV/.txt | FB_/FB_ValidateControlConfig.CSV/.txt | L04 | 通用 SV / Alarm H/L 範圍及順序驗證 |
 | SVC_AnalogInput.csv/.txt | 不變 | L03 | 讀取 raw PV 與 Type、raw validity |
 | FB_/FB_sensorTypeCheck.CSV/.txt | 不變 | L04 | 通用目前／前次型別比較（不存取裝置） |
@@ -26,11 +26,11 @@
 | IN | currentSensorType | UINT | 0 | 未套用時保留目前 Type |
 | IN | applyEnable | BOOL | FALSE | L05 授權 |
 | OUT | sensorType_OUT | UINT | 0 | 查詢／無效時為目前 Type；已授權及支援時為新 Type |
-| OUT | temperatureTopLimit | INT | 0 | 上限（0.1°C） |
-| OUT | temperatureBtmLimit | INT | 0 | 下限（0.1°C） |
+| OUT | temperatureTopLimit | INT | 0 | 上限（0..17：0.1°C；18..22：顯示整數） |
+| OUT | temperatureBtmLimit | INT | 0 | 下限（0..17：0.1°C；18..22：顯示整數） |
 | OUT | Status | UINT | 1 | 0 支援／1 不支援 |
 
-維持支援 K=0 (-2000..13000)、J=2 (-1000..12000)、T=3 (-2000..4000)。不支援型別輸出 bounds=0、Status=1，且不得把不支援的型別當成 K。
+現行型別表已依 DTDM04 手冊補齊 0..22，修正 J=1、T=2、E=3。詳見 [SENSOR_TYPE_LIMITS.md](SENSOR_TYPE_LIMITS.md)。不支援型別輸出 bounds=0、Status=1，且不得把不支援的型別當成 K。
 
 查詢 `applyEnable=FALSE` 時，即使 requested Type 合法，sensorType_OUT 仍為 currentSensorType；L05 query instance 的輸出只接內部 echo，不接全域。只有 L05 授權且 type 支援才產生新 Type 的映射命令。
 

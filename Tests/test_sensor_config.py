@@ -5,18 +5,18 @@ it does not model device-side Sensor Type acknowledgment or physical I/O.
 """
 import unittest
 
-from test_sensor_chain import CONFIG, RANGE, ScanHarness
+from test_sensor_chain import CONFIG, RANGE, ScanHarness, TYPE_BOUNDS, UNKNOWN_TYPES
 
 
 class TestAnalogInputConfigService(unittest.TestCase):
     def test_query_does_not_map_requested_type(self):
-        for sensor, status in [(0,0),(2,0),(3,0),(1,1),(30,1),(65535,1)]:
+        for sensor, status in [(code,0) for code in TYPE_BOUNDS] + [(code,1) for code in UNKNOWN_TYPES]:
             with self.subTest(sensor=sensor):
                 s=RANGE.run({"sensorType":sensor,"currentSensorType":2,"applyEnable":False})
                 self.assertEqual((s["sensorType_OUT"],s["Status"]),(2,status))
 
     def test_only_supported_authorized_types_are_mapped(self):
-        for sensor, status in [(0,0),(2,0),(3,0),(1,1),(30,1),(65535,1)]:
+        for sensor, status in [(code,0) for code in TYPE_BOUNDS] + [(code,1) for code in UNKNOWN_TYPES]:
             with self.subTest(sensor=sensor):
                 s=RANGE.run({"sensorType":sensor,"currentSensorType":2,"applyEnable":True})
                 self.assertEqual((s["sensorType_OUT"],s["Status"]),(sensor if status==0 else 2,status))
@@ -34,8 +34,8 @@ class TestSensorConfigurationValidator(unittest.TestCase):
             self.assertEqual(s[key], value)  # no clipping or mutation
 
     def test_valid_ranges_and_exact_boundaries(self):
-        for lo, hi in [(-2000, 13000), (-1000, 12000), (-2000, 4000)]:
-            for sv in [lo, 0, hi]:
+        for lo, hi in TYPE_BOUNDS.values():
+            for sv in [lo, (lo+hi)//2, hi]:
                 self.check({"rangeLow": lo, "rangeHigh": hi, "SV_IN": sv,
                             "alarmH_IN": hi, "alarmL_IN": lo}, 0)
                 self.check({"rangeLow": lo, "rangeHigh": hi, "SV_IN": sv,
@@ -79,10 +79,25 @@ class TestSensorConfigurationChain(unittest.TestCase):
         self.assertEqual(s["sensorConfigApplyStatus_CH1"],65535)
         self.assertFalse(s["sensorConfigApplyDone_CH1"])
         before=self.configuration(s)
-        s=h.scan(sensorConfigReqType_CH1=3,sensorConfigReqSV_CH1=4000,
+        s=h.scan(sensorConfigReqType_CH1=2,sensorConfigReqSV_CH1=4000,
                  sensorConfigReqAlarmH_CH1=4000,sensorConfigReqAlarmL_CH1=-2000)
         self.assertEqual(self.configuration(s),before)
         self.assertFalse(s["sensorConfigApplyDone_CH1"])
+
+    def test_valid_apply_all_supported_codes_uses_manual_bounds(self):
+        for code,(lo,hi) in TYPE_BOUNDS.items():
+            with self.subTest(code=code):
+                h=ScanHarness()
+                mid=(lo+hi)//2
+                s=self.apply(h,sensor=code,sv=mid,hi=hi,lo=lo,
+                             PV_CH1=mid,ctlp_runStop=0)
+                self.assertEqual(self.configuration(s),(code,mid,hi,lo))
+                self.assertEqual((s["sensorConfigApplyStatus_CH1"],s["sensorConfigMapStatus_CH1"]),(0,0))
+                self.assertTrue(s["sensorConfigValid_CH1"])
+                self.assertTrue(s["sensorInputValid_CH1"])
+                self.assertEqual((s["sensorConfigReqRangeLow_CH1"],s["sensorConfigReqRangeHigh_CH1"]),(lo,hi))
+                self.assert_no_control(h)
+                self.assert_heat_off(s)
 
     def test_successful_apply_same_type_is_atomic_and_consumed(self):
         h=ScanHarness()
@@ -103,9 +118,9 @@ class TestSensorConfigurationChain(unittest.TestCase):
         self.assertFalse(s["sensorConfigApplyDone_CH1"])
 
     def test_invalid_apply_changes_nothing_even_when_running(self):
-        vectors=[({"sensor":30},1),({"sensor":3,"sv":4001},3),
-                 ({"sensor":3,"hi":4001},4),({"sensor":3,"lo":-2001},5),
-                 ({"sensor":3,"hi":100,"lo":200},6)]
+        vectors=[({"sensor":23},1),({"sensor":2,"sv":4001},3),
+                 ({"sensor":2,"hi":4001},4),({"sensor":2,"lo":-2001},5),
+                 ({"sensor":2,"hi":100,"lo":200},6)]
         for values,status in vectors:
             with self.subTest(values=values):
                 h=ScanHarness()
@@ -129,9 +144,9 @@ class TestSensorConfigurationChain(unittest.TestCase):
                 h=ScanHarness()
                 if not startup:
                     h.scan(ctlp_runStop=1,AT_ok=1)
-                s=self.apply(h,sensor=3,sv=3000,hi=4000,lo=-2000,PV_CH1=250,ctlp_runStop=1,AT_ok=1)
-                self.assertEqual(self.configuration(s),(3,3000,4000,-2000))
-                self.assertEqual(s["sensorType_CH1_snapshot"],3)
+                s=self.apply(h,sensor=2,sv=3000,hi=4000,lo=-2000,PV_CH1=250,ctlp_runStop=1,AT_ok=1)
+                self.assertEqual(self.configuration(s),(2,3000,4000,-2000))
+                self.assertEqual(s["sensorType_CH1_snapshot"],2)
                 self.assertTrue(s["sensorConfigAppliedTypeChanged_CH1"])
                 self.assertTrue(s["sensorConfigChanged_CH1"])
                 self.assertEqual((s["ctlp_stage"],s["ctlp_runStop"],s["AT_ok"]),(1,0,0))
@@ -146,15 +161,15 @@ class TestSensorConfigurationChain(unittest.TestCase):
     def test_external_type_change_invalidates_config_without_clipping(self):
         h=ScanHarness()
         h.scan(ctlp_SV=10000,myAlarmH_value=12000,ctlp_runStop=1,AT_ok=1)
-        s=h.scan(SENSORTYPE_CH1=3)
-        self.assertEqual(self.configuration(s),(3,10000,12000,100))
+        s=h.scan(SENSORTYPE_CH1=2)
+        self.assertEqual(self.configuration(s),(2,10000,12000,100))
         self.assertTrue(s["sensorInputValid_CH1"])
         self.assertFalse(s["sensorConfigValid_CH1"])
         self.assertEqual((s["systemMode"],s["sensorConfigStatus_CH1"],s["DO_PIN"],s["doDecisionReason"]),(4,3,1,8))
         self.assertFalse(h.called("myAlarm"))
         self.assert_no_control(h)
         self.assert_heat_off(s)
-        s=self.apply(h,sensor=3,sv=2500,hi=3500,lo=100,ctlp_runStop=1)
+        s=self.apply(h,sensor=2,sv=2500,hi=3500,lo=100,ctlp_runStop=1)
         self.assertEqual((s["systemMode"],s["ctlp_runStop"],s["sensorConfigStatus_CH1"],s["DO_PIN"]),(1,0,0,0))
         self.assert_no_control(h)
         self.assert_heat_off(s)
@@ -181,8 +196,8 @@ class TestSensorConfigurationChain(unittest.TestCase):
 
     def test_valid_apply_on_sensor_fault_does_not_override_sensor_state(self):
         h=ScanHarness()
-        s=self.apply(h,sensor=3,sv=3000,hi=4000,lo=100,PV_CH1=-32768,ctlp_runStop=1)
-        self.assertEqual(self.configuration(s),(3,3000,4000,100))
+        s=self.apply(h,sensor=2,sv=3000,hi=4000,lo=100,PV_CH1=-32768,ctlp_runStop=1)
+        self.assertEqual(self.configuration(s),(2,3000,4000,100))
         self.assertTrue(s["sensorConfigValid_CH1"])
         self.assertFalse(s["sensorInputValid_CH1"])
         self.assertEqual((s["systemMode"],s["DO_PIN"],s["doDecisionReason"]),(2,1,2))

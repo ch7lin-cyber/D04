@@ -1,21 +1,105 @@
-// L03: device Sensor Type capability/range lookup and authorized mapping.
-// No global access. In query mode or for unsupported types preserve current type.
-// L05 is responsible for validating the full bundle and granting applyEnable.
-// Known K/J/T codes and physical limits are from the original table.
+// L03: DTDM04 Sensor Type capability/range lookup and authorized mapping.
+// Source: DTDM04 operation manual, chapter 3, type codes 0..22.
+// 0..17: temperature in 0.1 degC; 18..22: analog engineering/display integer.
+// No global access. Query mode or unsupported types preserve current type.
+// L05 validates the full bundle and grants applyEnable.
 sensorType_OUT := currentSensorType;
 temperatureTopLimit := 0;
 temperatureBtmLimit := 0;
 Status := 0;
 
 IF sensorType = 0 THEN
+    // K
     temperatureTopLimit := 13000;
     temperatureBtmLimit := -2000;
-ELSIF sensorType = 2 THEN
+ELSIF sensorType = 1 THEN
+    // J
     temperatureTopLimit := 12000;
     temperatureBtmLimit := -1000;
-ELSIF sensorType = 3 THEN
+ELSIF sensorType = 2 THEN
+    // T
     temperatureTopLimit := 4000;
     temperatureBtmLimit := -2000;
+ELSIF sensorType = 3 THEN
+    // E
+    temperatureTopLimit := 6000;
+    temperatureBtmLimit := 0;
+ELSIF sensorType = 4 THEN
+    // N
+    temperatureTopLimit := 13000;
+    temperatureBtmLimit := -2000;
+ELSIF sensorType = 5 THEN
+    // R
+    temperatureTopLimit := 17000;
+    temperatureBtmLimit := 0;
+ELSIF sensorType = 6 THEN
+    // S
+    temperatureTopLimit := 17000;
+    temperatureBtmLimit := 0;
+ELSIF sensorType = 7 THEN
+    // B
+    temperatureTopLimit := 18000;
+    temperatureBtmLimit := 1000;
+ELSIF sensorType = 8 THEN
+    // L
+    temperatureTopLimit := 8500;
+    temperatureBtmLimit := -2000;
+ELSIF sensorType = 9 THEN
+    // U
+    temperatureTopLimit := 5000;
+    temperatureBtmLimit := -2000;
+ELSIF sensorType = 10 THEN
+    // TXK
+    temperatureTopLimit := 8000;
+    temperatureBtmLimit := -1500;
+ELSIF sensorType = 11 THEN
+    // C
+    temperatureTopLimit := 23000;
+    temperatureBtmLimit := 0;
+ELSIF sensorType = 12 THEN
+    // D
+    temperatureTopLimit := 23000;
+    temperatureBtmLimit := 0;
+ELSIF sensorType = 13 THEN
+    // JPt100
+    temperatureTopLimit := 4000;
+    temperatureBtmLimit := -200;
+ELSIF sensorType = 14 THEN
+    // Pt100
+    temperatureTopLimit := 8500;
+    temperatureBtmLimit := -2000;
+ELSIF sensorType = 15 THEN
+    // Pt1000
+    temperatureTopLimit := 8500;
+    temperatureBtmLimit := -2000;
+ELSIF sensorType = 16 THEN
+    // Ni120
+    temperatureTopLimit := 3000;
+    temperatureBtmLimit := -800;
+ELSIF sensorType = 17 THEN
+    // Cu50
+    temperatureTopLimit := 1500;
+    temperatureBtmLimit := -500;
+ELSIF sensorType = 18 THEN
+    // 0-5 V
+    temperatureTopLimit := 19999;
+    temperatureBtmLimit := -1999;
+ELSIF sensorType = 19 THEN
+    // 0-10 V
+    temperatureTopLimit := 19999;
+    temperatureBtmLimit := -1999;
+ELSIF sensorType = 20 THEN
+    // 0-20 mA
+    temperatureTopLimit := 19999;
+    temperatureBtmLimit := -1999;
+ELSIF sensorType = 21 THEN
+    // 4-20 mA
+    temperatureTopLimit := 19999;
+    temperatureBtmLimit := -1999;
+ELSIF sensorType = 22 THEN
+    // 0-50 mV
+    temperatureTopLimit := 19999;
+    temperatureBtmLimit := -1999;
 ELSE
     Status := 1;
 END_IF;

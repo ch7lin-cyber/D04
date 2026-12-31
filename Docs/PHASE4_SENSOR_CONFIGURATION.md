@@ -1,6 +1,8 @@
 # D04 Phase 4 — Sensor Configuration / validation and apply
 
 > 版本註記：本文保留 Phase 4 當時的介面紀錄；FB_USER_configSensor 已更名為 L04 FB_ValidateControlConfig，Sensor Type 查詢與授權映射改由 L03 SVC_AnalogInputConfig；現行接線見新文件。 [PHASE5A_SENSOR_LAYER_CORRECTION.md](PHASE5A_SENSOR_LAYER_CORRECTION.md)
+> 型別表更新：原暫定 K/J/T 編碼已過時；依 DTDM04 手冊之現行 0..22 表見 [SENSOR_TYPE_LIMITS.md](SENSOR_TYPE_LIMITS.md)。
+
 
 基準：branch1 / b7f7e6f325a64d4efb63ec545ebfebf64d5a19a8
 

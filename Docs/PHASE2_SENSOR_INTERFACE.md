@@ -1,6 +1,8 @@
 # D04 Phase 2 — Sensor Input 與 L05 控制許可
 
 > 版本註記：本文保留 Phase 2 當時的介面紀錄；原 L04 FB_checkSensorLimitation 已移至 L03 SVC_AnalogInputConfig，現行接腳及設定流程見新文件。 [PHASE5A_SENSOR_LAYER_CORRECTION.md](PHASE5A_SENSOR_LAYER_CORRECTION.md)
+> 型別表更新：原暫定 K/J/T 編碼已過時；依 DTDM04 手冊之現行 0..22 表見 [SENSOR_TYPE_LIMITS.md](SENSOR_TYPE_LIMITS.md)。
+
 
 基準：branch1 / 64cdafea5428bc36561f97a71c20d6fa1261760a
 

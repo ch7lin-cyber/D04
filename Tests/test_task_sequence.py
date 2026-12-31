@@ -70,17 +70,17 @@ class TestTaskSequence(unittest.TestCase):
     def test_apply_precedes_snapshot_and_blocks_changed_type(self):
         h = TraceScan()
         h.scan(ctlp_runStop=1, AT_ok=1)
-        s = h.scan(sensorConfigApply_CH1=True, sensorConfigReqType_CH1=3,
+        s = h.scan(sensorConfigApply_CH1=True, sensorConfigReqType_CH1=2,
                    sensorConfigReqSV_CH1=3000, sensorConfigReqAlarmH_CH1=3500,
                    sensorConfigReqAlarmL_CH1=100)
         self.assertEqual(h.names(), APPLY + START + PRE + ["FN_ControlMV_Normalize","myAlarm","myLogic"] + END)
-        self.assertEqual((s["sensorType_CH1_snapshot"],s["ctlp_runStop"],s["MV_CH1"]),(3,0,0))
-        self.assertEqual(h.trace[3][1]["sensorType_IN"],3)
+        self.assertEqual((s["sensorType_CH1_snapshot"],s["ctlp_runStop"],s["MV_CH1"]),(2,0,0))
+        self.assertEqual(h.trace[3][1]["sensorType_IN"],2)
 
     def test_queries_read_only_and_rejected_request_never_maps(self):
         h = TraceScan()
         h.scan(ctlp_runStop=0)
-        s = h.scan(sensorConfigApply_CH1=True, sensorConfigReqType_CH1=3,
+        s = h.scan(sensorConfigApply_CH1=True, sensorConfigReqType_CH1=2,
                    sensorConfigReqSV_CH1=4001)
         self.assertEqual(s["sensorConfigApplyStatus_CH1"],3)
         self.assertEqual(s["SENSORTYPE_CH1"],0)
@@ -92,15 +92,15 @@ class TestTaskSequence(unittest.TestCase):
 
     def test_authorized_mapping_occurs_between_validation_and_snapshot(self):
         h = TraceScan()
-        s = h.scan(sensorConfigApply_CH1=True,sensorConfigReqType_CH1=3,
+        s = h.scan(sensorConfigApply_CH1=True,sensorConfigReqType_CH1=2,
                    sensorConfigReqSV_CH1=4000,sensorConfigReqAlarmH_CH1=4000,
                    sensorConfigReqAlarmL_CH1=100)
         self.assertEqual(h.names()[:4],APPLY+["myAnalogInput_CH1"])
         _,args,result=h.trace[2]
         self.assertTrue(args["applyEnable"])
-        self.assertEqual(result["sensorType_OUT"],3)
+        self.assertEqual(result["sensorType_OUT"],2)
         self.assertEqual(s["sensorConfigMapStatus_CH1"],0)
-        self.assertEqual((s["SENSORTYPE_CH1"],s["sensorType_CH1_snapshot"],s["ctlp_SV"]),(3,3,4000))
+        self.assertEqual((s["SENSORTYPE_CH1"],s["sensorType_CH1_snapshot"],s["ctlp_SV"]),(2,2,4000))
 
     def test_ctest_and_stop_still_evaluate_alarm(self):
         h = TraceScan()

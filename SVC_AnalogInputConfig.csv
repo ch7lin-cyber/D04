@@ -3,6 +3,6 @@ VAR_INPUT,sensorType,,UINT,0,Requested or observed Sensor Type code
 VAR_INPUT,currentSensorType,,UINT,0,Current value to preserve if not applying
 VAR_INPUT,applyEnable,,BOOL,FALSE,L05 authorization to map a supported type
 VAR_OUTPUT,sensorType_OUT,,UINT,0,Current type or authorized supported new type
-VAR_OUTPUT,temperatureTopLimit,,INT,0,Upper bound in 0.1 degC
-VAR_OUTPUT,temperatureBtmLimit,,INT,0,Lower bound in 0.1 degC
+VAR_OUTPUT,temperatureTopLimit,,INT,0,Upper bound (0.1 degC for 0..17; display integer for 18..22)
+VAR_OUTPUT,temperatureBtmLimit,,INT,0,Lower bound (0.1 degC for 0..17; display integer for 18..22)
 VAR_OUTPUT,Status,,UINT,1,0 OK / 1 unsupported sensor type

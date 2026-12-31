@@ -18,6 +18,19 @@ NORMALIZE = Program("FN/FN_ControlMV_Normalize.csv", "FN/FN_ControlMV_Normalize.
 CONFIG = Program("FB_/FB_ValidateControlConfig.CSV", "FB_/FB_ValidateControlConfig.txt")
 APP = Program("POU_QS5_1.CSV", "POU_QS5_1.txt", include_globals=True)
 
+# DTDM04 chapter 3 expected bounds (low, high), by manual's type code.
+TYPE_BOUNDS = {
+    0: (-2000, 13000), 1: (-1000, 12000), 2: (-2000, 4000),
+    3: (0, 6000), 4: (-2000, 13000), 5: (0, 17000), 6: (0, 17000),
+    7: (1000, 18000), 8: (-2000, 8500), 9: (-2000, 5000),
+    10: (-1500, 8000), 11: (0, 23000), 12: (0, 23000),
+    13: (-200, 4000), 14: (-2000, 8500), 15: (-2000, 8500),
+    16: (-800, 3000), 17: (-500, 1500),
+    18: (-1999, 19999), 19: (-1999, 19999), 20: (-1999, 19999),
+    21: (-1999, 19999), 22: (-1999, 19999),
+}
+UNKNOWN_TYPES = (23, 24, 30, 65535)
+
 
 class Stub:
     def __init__(self, name, inputs, outputs, inouts, handler, log):
@@ -119,13 +132,13 @@ class TestSensorService(unittest.TestCase):
                 self.assertEqual((r["PV_OUT"],r["sensorType_OUT"]),(pv,65535))
                 self.assertEqual((r["dataValid"],r["Status"]),(pv > -32700,0 if pv > -32700 else 1))
 
-    def test_type_lookup_in_tenths_of_degree(self):
-        for sensor, bounds in [(0,(-2000,13000)),(2,(-1000,12000)),(3,(-2000,4000))]:
+    def test_type_lookup_all_dtdm04_codes(self):
+        for sensor, bounds in TYPE_BOUNDS.items():
             with self.subTest(sensor=sensor):
                 r=RANGE.run({"sensorType":sensor})
                 self.assertEqual((r["temperatureBtmLimit"],r["temperatureTopLimit"],r["Status"]),
                                  (bounds[0],bounds[1],0))
-        for sensor in [1,4,30,65535]:
+        for sensor in UNKNOWN_TYPES:
             r=RANGE.run({"sensorType":sensor})
             self.assertEqual((r["temperatureBtmLimit"],r["temperatureTopLimit"],r["Status"]),(0,0,1))
 
@@ -202,24 +215,43 @@ class TestInputToOutput(unittest.TestCase):
         self.assertTrue(h.called("myDELTA_DT_AT"))
         self.assertEqual(s["MV_CH1"],400)
 
-    def test_tenths_of_degree_inclusive_boundaries(self):
-        for sensor, low, high in [(0,-2000,13000),(2,-1000,12000),(3,-2000,4000)]:
+    def test_all_sensor_ranges_inclusive_boundaries(self):
+        for sensor, (low, high) in TYPE_BOUNDS.items():
             for pv, valid in [(low-1,False),(low,True),(high,True),(high+1,False)]:
                 with self.subTest(sensor=sensor,pv=pv):
                     h=ScanHarness()
-                    s=h.scan(SENSORTYPE_CH1=sensor,PV_CH1=pv,ctlp_SV=high,ctlp_runStop=1,AT_ok=1)
+                    s=h.scan(SENSORTYPE_CH1=sensor,PV_CH1=pv,ctlp_SV=high,
+                             myAlarmH_value=high,myAlarmL_value=low,ctlp_runStop=0,AT_ok=1)
                     self.assertEqual(s["sensorInputValid_CH1"],valid)
                     self.assertEqual(s["ctlp_SV"],high)
                     if valid:
                         self.assertEqual(s["ctlp_PV"],pv)
-                        self.assertTrue(h.called("myDELTA_DT_PID_FB"))
+                        self.assertTrue(s["sensorConfigValid_CH1"])
+                        self.assertEqual(s["systemMode"],1)
+                        self.assertEqual(s["sensorInputStatus_CH1"],0)
+                        self.assert_no_control(h)
+                        self.assert_off(s)
                     else:
                         self.assertEqual(s["sensorInputStatus_CH1"],4)
+                        self.assertEqual((s["systemMode"],s["DO_PIN"]),(2,1))
                         self.assert_no_control(h)
                         self.assert_off(s)
 
+    def test_plc_screenshot_j_type_recovers_without_run(self):
+        h=ScanHarness()
+        s=h.scan(SENSORTYPE_CH1=1,PV_CH1=253,ctlp_SV=1300,
+                 myAlarmH_value=1750,myAlarmL_value=100,ctlp_runStop=0)
+        self.assertEqual((s["mySensorPeakL_value"],s["mySensorPeakH_value"]),(-1000,12000))
+        self.assertEqual((s["sensorLimitStatus_CH1"],s["sensorInputStatus_CH1"],
+                          s["sensorConfigStatus_CH1"],s["ctlp_PV"],s["systemMode"]),(0,0,0,253,1))
+        self.assertTrue(s["sensorInputValid_CH1"])
+        self.assertTrue(s["sensorConfigValid_CH1"])
+        self.assertEqual(s["DO_PIN"],0)
+        self.assert_no_control(h)
+        self.assert_off(s)
+
     def test_range_and_type_errors_do_not_clip_pv(self):
-        for args,status in [({"SENSORTYPE_CH1":30},2),
+        for args,status in [({"SENSORTYPE_CH1":23},2),({"SENSORTYPE_CH1":65535},2),
                             ({"PV_CH1":13001},4),({"PV_CH1":-2001},4)]:
             h=ScanHarness()
             h.scan(ctlp_runStop=1,AT_ok=1)

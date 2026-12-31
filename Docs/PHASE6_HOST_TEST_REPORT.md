@@ -2,7 +2,7 @@
 
 Scope: static CSV/ST check and actual exported local ST executed using the host subset interpreter. External FBs are explicit test doubles. PLC compilation and physical I/O are **not tested**.
 
-**Host result: 73/73 PASS**
+**Host result: 75/75 PASS**
 
 ## Static interface audit
 
@@ -61,19 +61,20 @@ Local binding directions and types checked. No external declaration verification
 | `test_pwm_chain.TestPwmCalculation.test_monotonicity_and_exact_endpoints` | PASS |
 | `test_pwm_chain.TestPwmCalculation.test_step` | PASS |
 | `test_sensor_chain.TestInputToOutput.test_alarm_latch_and_invalid_pv_priority` | PASS |
+| `test_sensor_chain.TestInputToOutput.test_all_sensor_ranges_inclusive_boundaries` | PASS |
 | `test_sensor_chain.TestInputToOutput.test_at_completion_still_transitions_to_pid` | PASS |
 | `test_sensor_chain.TestInputToOutput.test_bad_filtered_sample_is_not_published` | PASS |
 | `test_sensor_chain.TestInputToOutput.test_ctest_and_stop` | PASS |
 | `test_sensor_chain.TestInputToOutput.test_latched_overtemp_does_not_release_on_active_alarm_or_raw_high` | PASS |
 | `test_sensor_chain.TestInputToOutput.test_normal_pid_calls_filter_and_mirrors` | PASS |
+| `test_sensor_chain.TestInputToOutput.test_plc_screenshot_j_type_recovers_without_run` | PASS |
 | `test_sensor_chain.TestInputToOutput.test_range_and_type_errors_do_not_clip_pv` | PASS |
 | `test_sensor_chain.TestInputToOutput.test_raw_errors_skip_every_control_path` | PASS |
 | `test_sensor_chain.TestInputToOutput.test_recovery_requires_explicit_run_and_reseeds_filter` | PASS |
-| `test_sensor_chain.TestInputToOutput.test_tenths_of_degree_inclusive_boundaries` | PASS |
 | `test_sensor_chain.TestInputToOutput.test_type_change_stops_and_invalidates_tuning` | PASS |
 | `test_sensor_chain.TestSensorService.test_raw_word_preservation_and_boundary` | PASS |
 | `test_sensor_chain.TestSensorService.test_type_change_is_not_a_latched_reset` | PASS |
-| `test_sensor_chain.TestSensorService.test_type_lookup_in_tenths_of_degree` | PASS |
+| `test_sensor_chain.TestSensorService.test_type_lookup_all_dtdm04_codes` | PASS |
 | `test_sensor_config.TestAnalogInputConfigService.test_only_supported_authorized_types_are_mapped` | PASS |
 | `test_sensor_config.TestAnalogInputConfigService.test_query_does_not_map_requested_type` | PASS |
 | `test_sensor_config.TestSensorConfigurationChain.test_direct_invalid_config_stops_all_paths_and_requires_restart` | PASS |
@@ -82,6 +83,7 @@ Local binding directions and types checked. No external declaration verification
 | `test_sensor_config.TestSensorConfigurationChain.test_overtemp_latch_not_released_by_invalid_config_or_apply` | PASS |
 | `test_sensor_config.TestSensorConfigurationChain.test_startup_and_staging_without_apply` | PASS |
 | `test_sensor_config.TestSensorConfigurationChain.test_successful_apply_same_type_is_atomic_and_consumed` | PASS |
+| `test_sensor_config.TestSensorConfigurationChain.test_valid_apply_all_supported_codes_uses_manual_bounds` | PASS |
 | `test_sensor_config.TestSensorConfigurationChain.test_valid_apply_on_sensor_fault_does_not_override_sensor_state` | PASS |
 | `test_sensor_config.TestSensorConfigurationChain.test_valid_type_apply_requires_manual_run_and_retune` | PASS |
 | `test_sensor_config.TestSensorConfigurationValidator.test_invalid_values_and_priority` | PASS |
