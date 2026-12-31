@@ -1,5 +1,7 @@
 # D04 Phase 2 — Sensor Input 與 L05 控制許可
 
+> 版本註記：本文保留 Phase 2 當時的介面紀錄；原 L04 FB_checkSensorLimitation 已移至 L03 SVC_AnalogInputConfig，現行接腳及設定流程見新文件。 [PHASE5A_SENSOR_LAYER_CORRECTION.md](PHASE5A_SENSOR_LAYER_CORRECTION.md)
+
 基準：branch1 / 64cdafea5428bc36561f97a71c20d6fa1261760a
 
 ## 1. 分層與資料流

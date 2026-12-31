@@ -1,5 +1,0 @@
-Class,Identifiers,Address,Type,Initial Value,Comment
-VAR_INPUT,sensorType,,UINT,0,Sensor type code
-VAR_OUTPUT,temperatureTopLimit,,INT,0,Upper bound in 0.1 degC
-VAR_OUTPUT,temperatureBtmLimit,,INT,0,Lower bound in 0.1 degC
-VAR_OUTPUT,Status,,UINT,1,0 OK / 1 unsupported sensor type

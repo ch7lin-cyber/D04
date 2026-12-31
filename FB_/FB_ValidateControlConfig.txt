@@ -1,5 +1,5 @@
 // L04: pure configuration validator. No clipping, no writes to external I/O.
-// rangeStatus and limits come from FB_checkSensorLimitation.
+// Uses a supplied range and status, independent of sensor type or device code.
 configValid := FALSE;
 Status := 0;
 

@@ -25,10 +25,10 @@ COLORS = {
     "fault": ("#FEE2E2", "#B91C1C"),
 }
 SECTIONS = [
-    ("00", "APP_SensorConfiguration", "staged request / Apply", "type range + config validator",
-     "—", "ApplyStatus / current Type, SV, Alarm"),
-    ("01", "APP_SensorProcessing", "snapshot / range / active config / LPF", "type check, range, validator, LPF",
-     "SVC_AnalogInput", "PV / sensorInputValid / sensorConfigValid"),
+    ("00", "APP_SensorConfiguration", "staged request / Apply", "control config validator",
+     "SVC_AnalogInputConfig query / apply", "ApplyStatus / current Type, SV, Alarm"),
+    ("01", "APP_SensorProcessing", "snapshot / range / active config / LPF", "type check, control config, LPF",
+     "SVC_AnalogInput + Config query", "PV / sensorInputValid / sensorConfigValid"),
     ("02", "APP_TaskDelegate_PreControl", "fault / type change / recovery", "—", "—",
      "systemMode / controlScanPermit / Stop"),
     ("03", "APP_ControlLoop", "re-AT / select AT, PID+FF, Ctest or Stop", "AT / PID / FF / Ctest",
@@ -43,12 +43,13 @@ SECTIONS = [
      "SVC_PWM_Output CH1, CH2, CH9", "MV_CH1 %MW108 / CH2 %MW109 / CH9 %MW116"),
 ]
 TYPE = {
-    "mySensorConfigReqRange_CH1":"FB_checkSensorLimitation",
-    "mySensorConfigReq_CH1":"FB_USER_configSensor",
+    "myAnalogInputConfigReq_CH1":"SVC_AnalogInputConfig",
+    "myAnalogInputConfigApply_CH1":"SVC_AnalogInputConfig",
+    "myControlConfigReq_CH1":"FB_ValidateControlConfig",
     "myAnalogInput_CH1":"SVC_AnalogInput",
     "mySensorTypeCheck":"FB_sensorTypeCheck",
-    "mySensorChk":"FB_checkSensorLimitation",
-    "mySensorConfigActive_CH1":"FB_USER_configSensor",
+    "myAnalogInputConfigActive_CH1":"SVC_AnalogInputConfig",
+    "myControlConfigActive_CH1":"FB_ValidateControlConfig",
     "FN_sensorLPF":"FN_sensorLPF (external)",
     "myDELTA_DT_AT":"DL_SSM_CTRL_LIB.FB_AT",
     "myDELTA_DT_PID_FB":"DL_SSM_CTRL_LIB.FB_PID_FB_CONTROL",
@@ -64,6 +65,8 @@ TYPE = {
 }
 LABELS = {
     "myAnalogInput_CH1": "L03",
+    "myAnalogInputConfigReq_CH1":"L03", "myAnalogInputConfigApply_CH1":"L03",
+    "myAnalogInputConfigActive_CH1":"L03",
     "myDO_Output": "L03",
     "myPWM_Output_CH1": "L03", "myPWM_Output_CH2": "L03", "myPWM_Output_CH9": "L03",
 }
@@ -240,13 +243,13 @@ def state(doc):
 
 def create():
     calls=calls_from_source()
-    assert len(calls)==19, f"Unexpected number of call sites: {len(calls)}"
+    assert len(calls)==20, f"Unexpected number of call sites: {len(calls)}"
     doc=ET.Element("mxfile",host="app.diagrams.net",compressed="true",type="device")
     sequence(doc)
     pins_page(doc,"02 — Configuration Request Pins",[c for c in calls if c[0]=="00"],
-              "L05 staging → L04 validation. L05 writes all current fields only on accepted Apply.")
+              "L03 type query → L04 control-value validation → L05 authorization → L03 type mapping.")
     pins_page(doc,"03 — Sensor Processing Pins",[c for c in calls if c[0]=="01"],
-              "L03 snapshot, L04 type/range/configuration/LPF. Input and output bindings follow the actual ST.")
+              "L03 snapshot + type capability. L04 change detection, control-value validation and LPF.")
     pins_page(doc,"04 — Control Loop Pins",[c for c in calls if c[0]=="03"],
               "AT, PID+FF or Ctest selected by L05. Two-headed source lines denote existing inferred IN_OUT pins.")
     pins_page(doc,"05 — Alarm / Logic Pins",[c for c in calls if c[0]=="04"],

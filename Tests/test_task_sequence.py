@@ -9,8 +9,8 @@ from pathlib import Path
 from test_sensor_chain import ScanHarness
 
 ROOT = Path(__file__).resolve().parents[1]
-START = ["myAnalogInput_CH1", "mySensorTypeCheck", "mySensorChk", "mySensorConfigActive_CH1"]
-APPLY = ["mySensorConfigReqRange_CH1", "mySensorConfigReq_CH1"]
+START = ["myAnalogInput_CH1", "mySensorTypeCheck", "myAnalogInputConfigActive_CH1", "myControlConfigActive_CH1"]
+APPLY = ["myAnalogInputConfigReq_CH1", "myControlConfigReq_CH1", "myAnalogInputConfigApply_CH1"]
 END = ["myDO_Output", "FN_outPWM_K", "myPWM_Output_CH1",
        "FN_outPWM_K", "myPWM_Output_CH2", "myPWM_Output_CH9"]
 
@@ -51,7 +51,8 @@ class TestTaskSequence(unittest.TestCase):
             "APP_SystemEvent", "APP_DO_Output", "APP_PWM_Output"])])
         code = re.sub(r"//[^\n]*", "", text)
         for pin, svc_pin in [("DO_PIN", "DO_OUT"), ("MV_CH1", "PWM_OUT"),
-                             ("MV_CH2", "PWM_OUT"), ("MV_CH9", "PWM_OUT")]:
+                             ("MV_CH2", "PWM_OUT"), ("MV_CH9", "PWM_OUT"),
+                             ("SENSORTYPE_CH1","sensorType_OUT")]:
             self.assertEqual(len(re.findall(rf"\b{svc_pin}\s*=>\s*{pin}\b", code)), 1)
             self.assertNotRegex(code, rf"\b{pin}\s*:=")
 
@@ -73,7 +74,32 @@ class TestTaskSequence(unittest.TestCase):
                    sensorConfigReqAlarmL_CH1=100)
         self.assertEqual(h.names(), APPLY + START + ["myAlarm","myLogic"] + END)
         self.assertEqual((s["sensorType_CH1_snapshot"],s["ctlp_runStop"],s["MV_CH1"]),(3,0,0))
-        self.assertEqual(h.trace[2][1]["sensorType_IN"],3)
+        self.assertEqual(h.trace[3][1]["sensorType_IN"],3)
+
+    def test_queries_read_only_and_rejected_request_never_maps(self):
+        h = TraceScan()
+        h.scan(ctlp_runStop=0)
+        s = h.scan(sensorConfigApply_CH1=True, sensorConfigReqType_CH1=3,
+                   sensorConfigReqSV_CH1=4001)
+        self.assertEqual(s["sensorConfigApplyStatus_CH1"],3)
+        self.assertEqual(s["SENSORTYPE_CH1"],0)
+        self.assertNotIn("myAnalogInputConfigApply_CH1",h.names())
+        for name,args,result in h.trace:
+            if name in ("myAnalogInputConfigReq_CH1","myAnalogInputConfigActive_CH1"):
+                self.assertFalse(args["applyEnable"])
+                self.assertEqual(result["sensorType_OUT"],args["currentSensorType"])
+
+    def test_authorized_mapping_occurs_between_validation_and_snapshot(self):
+        h = TraceScan()
+        s = h.scan(sensorConfigApply_CH1=True,sensorConfigReqType_CH1=3,
+                   sensorConfigReqSV_CH1=4000,sensorConfigReqAlarmH_CH1=4000,
+                   sensorConfigReqAlarmL_CH1=100)
+        self.assertEqual(h.names()[:4],APPLY+["myAnalogInput_CH1"])
+        _,args,result=h.trace[2]
+        self.assertTrue(args["applyEnable"])
+        self.assertEqual(result["sensorType_OUT"],3)
+        self.assertEqual(s["sensorConfigMapStatus_CH1"],0)
+        self.assertEqual((s["SENSORTYPE_CH1"],s["sensorType_CH1_snapshot"],s["ctlp_SV"]),(3,3,4000))
 
     def test_ctest_and_stop_still_evaluate_alarm(self):
         h = TraceScan()

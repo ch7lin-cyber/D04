@@ -79,7 +79,7 @@ VAR,ctlp_test_error,,DINT,,
 VAR,ctlp_test_pidOutput,,DINT,,
 VAR,ctlp_MV_fan,,INT,,
 VAR,myPID_CK,,DL_SSM_CTRL_LIB.FB_PID_CONTROL,,
-VAR,mySensorChk,,FB_checkSensorLimitation,,
+VAR,myAnalogInputConfigActive_CH1,,SVC_AnalogInputConfig,,L03 current type capability
 VAR,mySensorPeakH_value,,INT,,
 VAR,mySensorPeakL_value,,INT,,
 VAR,mySensorTypeCheck,,FB_sensorTypeCheck,,
@@ -123,11 +123,11 @@ VAR,doOutputEnable,,BOOL,FALSE,L05 output permission
 VAR,doDecisionReason,,UINT,4,0 Logic / 1 Alarm / 2 sensor fault / 3 protection / 4 source / 5 alarm / 6 logic / 7 mode / 8 configuration fault
 VAR,doOutputStatus,,UINT,1,L03 mapping status
 VAR,myDO_Output,,SVC_DO_Output,,L03 DO[0..3] service instance
-VAR,mySensorConfigActive_CH1,,FB_USER_configSensor,,L04 active configuration validation
+VAR,myControlConfigActive_CH1,,FB_ValidateControlConfig,,L04 active configuration validation
 VAR,sensorConfigValid_CH1,,BOOL,FALSE,Current SV and Alarm configuration valid
 VAR,sensorConfigStatus_CH1,,UINT,1,L04 current configuration status
-VAR,mySensorConfigReqRange_CH1,,FB_checkSensorLimitation,,L04 requested type range lookup
-VAR,mySensorConfigReq_CH1,,FB_USER_configSensor,,L04 request validation
+VAR,myAnalogInputConfigReq_CH1,,SVC_AnalogInputConfig,,L03 requested type capability
+VAR,myControlConfigReq_CH1,,FB_ValidateControlConfig,,L04 request validation
 VAR,sensorConfigReqType_CH1,,UINT,0,Staged Sensor Type
 VAR,sensorConfigReqSV_CH1,,INT,1300,Staged SV (0.1 degC)
 VAR,sensorConfigReqAlarmH_CH1,,INT,1750,Staged high Alarm (0.1 degC)
@@ -140,3 +140,11 @@ VAR,sensorConfigReqRangeStatus_CH1,,UINT,1,Requested range lookup status
 VAR,sensorConfigReqRangeLow_CH1,,INT,0,Requested lower bound
 VAR,sensorConfigReqRangeHigh_CH1,,INT,0,Requested upper bound
 VAR,sensorConfigAppliedTypeChanged_CH1,,BOOL,FALSE,Apply changed external Sensor Type this scan
+VAR,myAnalogInputConfigApply_CH1,,SVC_AnalogInputConfig,,L03 authorized type mapping
+VAR,sensorConfigReqTypeSnapshot_CH1,,UINT,0,Request type captured on Apply
+VAR,sensorConfigReqSVSnapshot_CH1,,INT,1300,Request SV captured on Apply
+VAR,sensorConfigReqAlarmHSnapshot_CH1,,INT,1750,Request alarm H captured on Apply
+VAR,sensorConfigReqAlarmLSnapshot_CH1,,INT,100,Request alarm L captured on Apply
+VAR,sensorConfigReqTypeEcho_CH1,,UINT,0,Query echoes current type (not mapped)
+VAR,sensorConfigActiveTypeEcho_CH1,,UINT,0,Active query echo (not mapped)
+VAR,sensorConfigMapStatus_CH1,,UINT,1,L03 apply mapping status

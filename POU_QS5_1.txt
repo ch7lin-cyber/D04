@@ -11,29 +11,55 @@
 sensorConfigApplyDone_CH1 := FALSE;
 sensorConfigAppliedTypeChanged_CH1 := FALSE;
 IF sensorConfigApply_CH1 THEN
-    mySensorConfigReqRange_CH1(
-        sensorType := sensorConfigReqType_CH1,
+    // Capture all requested values once; validate and apply the same bundle.
+    sensorConfigReqTypeSnapshot_CH1 := sensorConfigReqType_CH1;
+    sensorConfigReqSVSnapshot_CH1 := sensorConfigReqSV_CH1;
+    sensorConfigReqAlarmHSnapshot_CH1 := sensorConfigReqAlarmH_CH1;
+    sensorConfigReqAlarmLSnapshot_CH1 := sensorConfigReqAlarmL_CH1;
+
+    // L03 query: no external type write during validation.
+    myAnalogInputConfigReq_CH1(
+        sensorType := sensorConfigReqTypeSnapshot_CH1,
+        currentSensorType := SENSORTYPE_CH1,
+        applyEnable := FALSE,
+        sensorType_OUT => sensorConfigReqTypeEcho_CH1,
         temperatureTopLimit => sensorConfigReqRangeHigh_CH1,
         temperatureBtmLimit => sensorConfigReqRangeLow_CH1,
         Status => sensorConfigReqRangeStatus_CH1
     );
-    mySensorConfigReq_CH1(
+    // L04: range-only validation, no knowledge of Sensor Type codes.
+    myControlConfigReq_CH1(
         rangeStatus := sensorConfigReqRangeStatus_CH1,
         rangeLow := sensorConfigReqRangeLow_CH1,
         rangeHigh := sensorConfigReqRangeHigh_CH1,
-        SV_IN := sensorConfigReqSV_CH1,
-        alarmH_IN := sensorConfigReqAlarmH_CH1,
-        alarmL_IN := sensorConfigReqAlarmL_CH1,
+        SV_IN := sensorConfigReqSVSnapshot_CH1,
+        alarmH_IN := sensorConfigReqAlarmHSnapshot_CH1,
+        alarmL_IN := sensorConfigReqAlarmLSnapshot_CH1,
         configValid => sensorConfigReqValid_CH1,
         Status => sensorConfigApplyStatus_CH1
     );
     IF sensorConfigReqValid_CH1 THEN
-        sensorConfigAppliedTypeChanged_CH1 := sensorConfigReqType_CH1 <> SENSORTYPE_CH1;
-        // Only L05 commits the validated bundle to the existing working variables.
-        SENSORTYPE_CH1 := sensorConfigReqType_CH1;
-        ctlp_SV := sensorConfigReqSV_CH1;
-        myAlarmH_value := sensorConfigReqAlarmH_CH1;
-        myAlarmL_value := sensorConfigReqAlarmL_CH1;
+        sensorConfigAppliedTypeChanged_CH1 := sensorConfigReqTypeSnapshot_CH1 <> SENSORTYPE_CH1;
+        // L05 grants permission; L03 is the only POU writer of external Sensor Type.
+        myAnalogInputConfigApply_CH1(
+            sensorType := sensorConfigReqTypeSnapshot_CH1,
+            currentSensorType := SENSORTYPE_CH1,
+            applyEnable := TRUE,
+            sensorType_OUT => SENSORTYPE_CH1,
+            temperatureTopLimit => sensorConfigReqRangeHigh_CH1,
+            temperatureBtmLimit => sensorConfigReqRangeLow_CH1,
+            Status => sensorConfigMapStatus_CH1
+        );
+        IF sensorConfigMapStatus_CH1 = 0 THEN
+            ctlp_SV := sensorConfigReqSVSnapshot_CH1;
+            myAlarmH_value := sensorConfigReqAlarmHSnapshot_CH1;
+            myAlarmL_value := sensorConfigReqAlarmLSnapshot_CH1;
+        ELSE
+            // Defensive: failed L03 mapping preserves type and all control fields.
+            sensorConfigReqValid_CH1 := FALSE;
+            sensorConfigApplyStatus_CH1 := 1;
+            sensorConfigAppliedTypeChanged_CH1 := FALSE;
+        END_IF;
     END_IF;
     sensorConfigApply_CH1 := FALSE;
     sensorConfigApplyDone_CH1 := TRUE;
@@ -60,15 +86,18 @@ sensorConfigChanged_CH1 := sensorTypeChanged_CH1 OR sensorConfigAppliedTypeChang
 sensorType_CH1_pre := sensorType_CH1_snapshot;
 sensorTypeKnown_CH1 := TRUE;
 
-mySensorChk(
+myAnalogInputConfigActive_CH1(
     sensorType := sensorType_CH1_snapshot,
+    currentSensorType := sensorType_CH1_snapshot,
+    applyEnable := FALSE,
+    sensorType_OUT => sensorConfigActiveTypeEcho_CH1,
     temperatureTopLimit => mySensorPeakH_value,
     temperatureBtmLimit => mySensorPeakL_value,
     Status => sensorLimitStatus_CH1
 );
 
 // Revalidate the current configuration every scan, including direct external edits.
-mySensorConfigActive_CH1(
+myControlConfigActive_CH1(
     rangeStatus := sensorLimitStatus_CH1,
     rangeLow := mySensorPeakL_value,
     rangeHigh := mySensorPeakH_value,

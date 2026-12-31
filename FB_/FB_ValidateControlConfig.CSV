@@ -1,9 +1,9 @@
 Class,Identifiers,Address,Type,Initial Value,Comment
-VAR_INPUT,rangeStatus,,UINT,1,L04 range lookup status
-VAR_INPUT,rangeLow,,INT,0,Sensor range lower bound (0.1 degC)
-VAR_INPUT,rangeHigh,,INT,0,Sensor range upper bound (0.1 degC)
+VAR_INPUT,rangeStatus,,UINT,1,Range service status (0 available)
+VAR_INPUT,rangeLow,,INT,0,Allowed lower bound (0.1 degC)
+VAR_INPUT,rangeHigh,,INT,0,Allowed upper bound (0.1 degC)
 VAR_INPUT,SV_IN,,INT,0,Requested or current SV (0.1 degC)
 VAR_INPUT,alarmH_IN,,INT,0,Requested or current high Alarm (0.1 degC)
 VAR_INPUT,alarmL_IN,,INT,0,Requested or current low Alarm (0.1 degC)
 VAR_OUTPUT,configValid,,BOOL,FALSE,All values valid
-VAR_OUTPUT,Status,,UINT,1,0 OK / 1 type / 2 range / 3 SV / 4 alarmH / 5 alarmL / 6 alarm order
+VAR_OUTPUT,Status,,UINT,1,0 OK / 1 range unavailable / 2 range / 3 SV / 4 alarmH / 5 alarmL / 6 alarm order

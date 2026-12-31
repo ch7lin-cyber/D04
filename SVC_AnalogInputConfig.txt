@@ -1,5 +1,8 @@
-// L04: range lookup in 0.1 degC, no global access and no clipping.
+// L03: device Sensor Type capability/range lookup and authorized mapping.
+// No global access. In query mode or for unsupported types preserve current type.
+// L05 is responsible for validating the full bundle and granting applyEnable.
 // Known K/J/T codes and physical limits are from the original table.
+sensorType_OUT := currentSensorType;
 temperatureTopLimit := 0;
 temperatureBtmLimit := 0;
 Status := 0;
@@ -15,4 +18,8 @@ ELSIF sensorType = 3 THEN
     temperatureBtmLimit := -2000;
 ELSE
     Status := 1;
+END_IF;
+
+IF (Status = 0) AND applyEnable THEN
+    sensorType_OUT := sensorType;
 END_IF;

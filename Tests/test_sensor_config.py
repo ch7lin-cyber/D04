@@ -5,7 +5,23 @@ it does not model device-side Sensor Type acknowledgment or physical I/O.
 """
 import unittest
 
-from test_sensor_chain import CONFIG, ScanHarness
+from test_sensor_chain import CONFIG, RANGE, ScanHarness
+
+
+class TestAnalogInputConfigService(unittest.TestCase):
+    def test_query_does_not_map_requested_type(self):
+        for sensor, status in [(0,0),(2,0),(3,0),(1,1),(30,1),(65535,1)]:
+            with self.subTest(sensor=sensor):
+                s=RANGE.run({"sensorType":sensor,"currentSensorType":2,"applyEnable":False})
+                self.assertEqual((s["sensorType_OUT"],s["Status"]),(2,status))
+
+    def test_only_supported_authorized_types_are_mapped(self):
+        for sensor, status in [(0,0),(2,0),(3,0),(1,1),(30,1),(65535,1)]:
+            with self.subTest(sensor=sensor):
+                s=RANGE.run({"sensorType":sensor,"currentSensorType":2,"applyEnable":True})
+                self.assertEqual((s["sensorType_OUT"],s["Status"]),(sensor if status==0 else 2,status))
+                if status:
+                    self.assertEqual((s["temperatureTopLimit"],s["temperatureBtmLimit"]),(0,0))
 
 
 class TestSensorConfigurationValidator(unittest.TestCase):

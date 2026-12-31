@@ -9,11 +9,11 @@ import unittest
 from test_pwm_chain import Program, CALLS as PWM_CALLS
 
 AI = Program("SVC_AnalogInput.csv", "SVC_AnalogInput.txt")
-RANGE = Program("FB_/FB_checkSensorLimitation.CSV", "FB_/FB_checkSensorLimitation.txt")
+RANGE = Program("SVC_AnalogInputConfig.csv", "SVC_AnalogInputConfig.txt")
 TYPE = Program("FB_/FB_sensorTypeCheck.CSV", "FB_/FB_sensorTypeCheck.txt")
 CLAMP = Program("FN/FN_MAX_min.CSV", "FN/FN_MAX_min.txt")
 DO = Program("SVC_DO_Output.csv", "SVC_DO_Output.txt")
-CONFIG = Program("FB_/FB_USER_configSensor.CSV", "FB_/FB_USER_configSensor.txt")
+CONFIG = Program("FB_/FB_ValidateControlConfig.CSV", "FB_/FB_ValidateControlConfig.txt")
 APP = Program("POU_QS5_1.CSV", "POU_QS5_1.txt", include_globals=True)
 
 
@@ -44,10 +44,11 @@ class ScanHarness:
         self.filter_override = None
         self.at_finished = False
         self.blocks = {**PWM_CALLS,
-                       "myAnalogInput_CH1": AI, "mySensorChk": RANGE,
+                       "myAnalogInput_CH1": AI, "myAnalogInputConfigActive_CH1": RANGE,
                        "mySensorTypeCheck": TYPE, "FN_MAX_min": CLAMP,
-                       "myDO_Output": DO, "mySensorConfigActive_CH1": CONFIG,
-                       "mySensorConfigReqRange_CH1": RANGE, "mySensorConfigReq_CH1": CONFIG}
+                       "myDO_Output": DO, "myControlConfigActive_CH1": CONFIG,
+                       "myAnalogInputConfigReq_CH1": RANGE, "myControlConfigReq_CH1": CONFIG,
+                       "myAnalogInputConfigApply_CH1": RANGE}
         self.install_stubs()
 
     def stub(self, name, inputs, outputs, inouts, handler):
