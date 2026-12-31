@@ -11,8 +11,8 @@ DOC = ROOT / "Docs/DEBUG_VAR_MAP.md"
 class TestDebugSnapshot(unittest.TestCase):
     def assert_snapshot(self, state):
         entries = re.findall(r"^\| (\d+) \| `(\w+)` \| (\w+) \|$", DOC.read_text(), re.M)
-        self.assertEqual([int(i) for i,_,_ in entries], list(range(76)))
-        self.assertEqual(len(state["debugVar"]),76)
+        self.assertEqual([int(i) for i,_,_ in entries], list(range(81)))
+        self.assertEqual(len(state["debugVar"]),81)
         for i,name,kind in entries:
             self.assertEqual(APP.decls[name]["Type"],kind)
             self.assertEqual(state["debugVar"][int(i)],int(state[name]),name)
@@ -25,7 +25,7 @@ class TestDebugSnapshot(unittest.TestCase):
             [0,1,1,1,253,253,253,500,0,0,-1000,12000,0,0,0,1,0,1,1,0])
         self.assertEqual(s["debugVar"][25],65535) # UINT must not wrap to -1
         # A deliberately stale snapshot must not control anything.
-        s=h.scan(PV_CH1=-32768,ctlp_runStop=1,debugVar=[999]*76)
+        s=h.scan(PV_CH1=-32768,ctlp_runStop=1,debugVar=[999]*81)
         self.assert_snapshot(s)
         self.assertEqual((s["debugVar"][0],s["debugVar"][1],s["debugVar"][4],
                           s["debugVar"][8],s["debugVar"][9]),(0,2,-32768,0,1))

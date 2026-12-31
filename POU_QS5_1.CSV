@@ -106,7 +106,7 @@ VAR,sensorRawValid_CH1,,BOOL,FALSE,Raw word validity from L03
 VAR,sensorRawStatus_CH1,,UINT,1,L03 raw status
 VAR,sensorLimitStatus_CH1,,UINT,1,L03 range lookup status
 VAR,sensorInputValid_CH1,,BOOL,FALSE,Combined L05 validity for control
-VAR,sensorInputStatus_CH1,,UINT,1,0 OK / 1 raw error / 2 unsupported type / 3 reserved / 4 raw outside range / 5 filtered outside range / 6 PV jump / 7 recovery pending / 8 guard config
+VAR,sensorInputStatus_CH1,,UINT,1,0 OK / 1 raw error / 2 unsupported type / 3 reserved / 4 raw outside range / 5 filtered outside range / 6 PV jump / 7 recovery pending / 8 guard config / 9 incompatible recovery reference
 VAR,sensorFilterReady_CH1,,BOOL,FALSE,Valid LPF history available
 VAR,sensorPV_candidate_CH1,,INT,0,Current candidate PV after LPF
 VAR,sensorTransitionBlock_CH1,,BOOL,FALSE,Prevent control during type change or recovery
@@ -153,17 +153,17 @@ VAR,controlMVStatus,,UINT,0,0 normal / 1 low clip / 2 high clip
 VAR,controlMV1LimitStatus,,UINT,0,L04 heating limit status
 VAR,controlMV2LimitStatus,,UINT,0,L04 cooling limit status
 VAR,controlMVLimitsValid,,BOOL,FALSE,Both controller output ranges valid
-VAR,debugVar,,ARRAY [0..75] OF DINT,,End-of-scan diagnostic snapshot (read only)
+VAR,debugVar,,ARRAY [0..80] OF DINT,,End-of-scan diagnostic snapshot (read only)
 VAR,myPVPlausibility_CH1,,FB_PVPlausibility,,L04 generic plausibility guard
 VAR,sensorPVStepLimit_CH1,,INT,200,Maximum temperature PV step (0.1 degC)
-VAR,sensorPVRecoveryScans_CH1,,UINT,3,Consecutive plausible PLC scans after fault
+VAR,sensorPVRecoveryScans_CH1,,UINT,7,Seven 10 ms observations span nominal 60 ms after first
 VAR,sensorPVStepEnable_CH1,,BOOL,FALSE,Enable step check for temperature types
 VAR,sensorPVRangeValid_CH1,,BOOL,FALSE,Raw and type and range valid
 VAR,sensorPVGuardAccepted_CH1,,BOOL,FALSE,PV eligible for LPF
 VAR,sensorPVGuardStatus_CH1,,UINT,1,L04 plausibility status
 VAR,sensorPVGuardDelta_CH1,,DINT,0,Signed difference from accepted raw PV
-VAR,sensorPVAcceptedRaw_CH1,,INT,0,Last guard-accepted raw PV
-VAR,sensorPVAcceptedKnown_CH1,,BOOL,FALSE,Last guard-accepted baseline exists
+VAR,sensorPVAcceptedRaw_CH1,,INT,0,Last published-valid raw PV
+VAR,sensorPVAcceptedKnown_CH1,,BOOL,FALSE,Last published-valid baseline exists
 VAR,sensorPVRecovering_CH1,,BOOL,FALSE,Waiting for consecutive plausible samples
 VAR,sensorPVRecoveryRaw_CH1,,INT,0,Recovery candidate
 VAR,sensorPVRecoveryCount_CH1,,UINT,0,Current recovery observation count
@@ -172,3 +172,14 @@ VAR,controlStageRequest,,UINT,0,Requested active controller path
 VAR,sensorPVLastJumpRaw_CH1,,INT,0,Last rejected jump raw (retained until download)
 VAR,sensorPVLastJumpDelta_CH1,,DINT,0,Last rejected signed jump delta
 VAR,sensorPVJumpCount_CH1,,DINT,0,Saturating count of rejected jumps
+VAR,sensorPVAcceptedType_CH1,,UINT,0,Sensor type of accepted raw reference
+VAR,sensorPVBaselineComparable_CH1,,BOOL,TRUE,Current type matches accepted reference
+VAR,sensorPVPreviousRaw_CH1,,INT,0,Rollback reference if filtered result fails
+VAR,sensorPVPreviousKnown_CH1,,BOOL,FALSE,Rollback reference validity
+VAR,sensorPVRebaseRequest_CH1,,BOOL,FALSE,One-shot manual rebase request in fault Stop
+VAR,sensorPVRebaseGrant_CH1,,BOOL,FALSE,L05 authorizes manual confirmation
+VAR,sensorPVRebaseActive_CH1,,BOOL,FALSE,Manual confirmation in progress
+VAR,sensorPVRebaseRaw_CH1,,INT,0,Fixed proposed recovery reference
+VAR,sensorPVRebaseWasActive_CH1,,BOOL,FALSE,Previous pending manual confirmation
+VAR,sensorPVRebaseStatus_CH1,,UINT,65535,65535 idle / 0 granted / 1 rejected / 2 completed / 3 aborted
+VAR,sensorPVRecoveryScansEffective_CH1,,UINT,7,0 invalid local timing / 7 or more observations

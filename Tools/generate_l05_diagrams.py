@@ -78,7 +78,7 @@ LABELS = {
 INOUT = {("myDELTA_DT_AT","AT_stage"),("myDELTA_DT_PID_FB","PID_stage"),
          ("myCtest","C_test_stage"),("myCtest","C_test_count"),
          ("FN_sensorLPF","sensorValue_pre"),
-         *{("myPVPlausibility_CH1",pin) for pin in ("acceptedPV","acceptedKnown","recovering","recoveryPV","recoveryCount")}}
+         *{("myPVPlausibility_CH1",pin) for pin in ("acceptedPV","acceptedKnown","recovering","recoveryPV","recoveryCount","rebaseActive","rebasePV")}}
 
 def calls_from_source():
     source = ST.read_text(encoding="utf-8")

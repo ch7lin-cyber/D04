@@ -78,7 +78,7 @@ def compatible(value, expected, decls, context, writable=False):
 def audit_debug_snapshot(main, decls):
     debug=main["debugVar"]
     size=ARRAY_TYPE.fullmatch(debug["Type"])
-    require(size and int(size[1])==75, "debugVar must be DINT[0..75]")
+    require(size and int(size[1])==80, "debugVar must be DINT[0..80]")
     require(debug["Class"]=="VAR" and not debug["Address"] and not debug["Initial Value"],
             "debugVar must be an unaddressed local VAR")
     body=code(ROOT/"POU_QS5_1.txt")
@@ -88,7 +88,7 @@ def audit_debug_snapshot(main, decls):
     require(re.search(r"myPWM_Output_CH9\s*\([^;]+\);\s*$",prefix,re.S),
             "debug snapshot must follow final CH9 mapping")
     entries=re.findall(r"debugVar\[(\d+)\]\s*:=\s*([^;]+);",sep+suffix)
-    require([int(i) for i,_ in entries]==list(range(76)), "debugVar indices missing/duplicated")
+    require([int(i) for i,_ in entries]==list(range(81)), "debugVar indices missing/duplicated")
     require(not re.sub(r"debugVar\[\d+\]\s*:=\s*[^;]+;","",sep+suffix).strip(),
             "debug snapshot must be final and only write array elements")
     for index,expr in entries:

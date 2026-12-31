@@ -1,16 +1,21 @@
 Class,Identifiers,Address,Type,Initial Value,Comment
 VAR_INPUT,PV_IN,,INT,0,Raw engineering value
 VAR_INPUT,inputValid,,BOOL,FALSE,Upstream raw and range validity
-VAR_INPUT,resetBaseline,,BOOL,FALSE,Type changed; rebase without clearing existing recovery
+VAR_INPUT,resetBaseline,,BOOL,FALSE,Type changed; reset only while healthy
+VAR_INPUT,baselineComparable,,BOOL,TRUE,Accepted reference has same sensor type
+VAR_INPUT,manualRebase,,BOOL,FALSE,L05 explicitly authorized stopped confirmation
 VAR_INPUT,stepEnable,,BOOL,TRUE,Enable absolute change check
 VAR_INPUT,stepLimit,,INT,200,Maximum absolute step in engineering raw units
-VAR_INPUT,recoveryScans,,UINT,3,Consecutive plausible scans required after fault
+VAR_INPUT,recoveryScans,,UINT,7,Consecutive plausible observations including first
 VAR_IN_OUT,acceptedPV,,INT,,Last accepted raw PV
 VAR_IN_OUT,acceptedKnown,,BOOL,,Accepted baseline exists
 VAR_IN_OUT,recovering,,BOOL,,Recovery pending
 VAR_IN_OUT,recoveryPV,,INT,,Last candidate in recovery
 VAR_IN_OUT,recoveryCount,,UINT,,Consecutive plausible scans
+VAR_IN_OUT,rebaseActive,,BOOL,,Manual confirmation pending
+VAR_IN_OUT,rebasePV,,INT,,Fixed proposed reference for confirmation
 VAR_OUTPUT,accepted,,BOOL,FALSE,PV eligible for filter
-VAR_OUTPUT,Status,,UINT,1,0 accepted / 1 upstream invalid / 2 jump / 3 recovery / 4 invalid guard config
-VAR_OUTPUT,deltaPV,,DINT,0,Signed difference from last accepted raw PV
+VAR_OUTPUT,Status,,UINT,1,0 accepted / 1 upstream invalid / 2 jump / 3 recovery / 4 invalid guard config / 5 incompatible reference
+VAR_OUTPUT,deltaPV,,DINT,0,Signed difference from comparable accepted raw PV
 VAR,recoveryDelta,,DINT,0,Delta between recovery candidates
+VAR,referenceDelta,,DINT,0,Delta from fixed recovery reference

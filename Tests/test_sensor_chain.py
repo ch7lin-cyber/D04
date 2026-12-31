@@ -122,7 +122,7 @@ class ScanHarness:
         return self.env
 
     def recover(self, **overrides):
-        for _ in range(3):
+        for _ in range(7):
             state=self.scan(**overrides)
         return state
 
@@ -194,8 +194,8 @@ class TestInputToOutput(unittest.TestCase):
         h=ScanHarness()
         h.scan(ctlp_runStop=1,AT_ok=1)
         h.scan(PV_CH1=-32768)
-        s=h.recover(PV_CH1=600,ctlp_runStop=1,re_At=1)
-        self.assertEqual((s["ctlp_PV"],s["sensorValue_pre"],s["systemMode"],s["ctlp_runStop"],s["re_At"]),(600,600,1,0,0))
+        s=h.recover(PV_CH1=400,ctlp_runStop=1,re_At=1)
+        self.assertEqual((s["ctlp_PV"],s["sensorValue_pre"],s["systemMode"],s["ctlp_runStop"],s["re_At"]),(400,400,1,0,0))
         self.assertFalse(h.called("FN_sensorLPF"))
         self.assert_no_control(h)
         self.assert_off(s)

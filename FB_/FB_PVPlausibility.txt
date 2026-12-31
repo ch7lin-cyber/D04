@@ -1,16 +1,24 @@
-// L04 generic raw engineering-value plausibility guard. L05 owns state/permission.
-// A bad observation immediately inhibits control; no clamp or silent substitution.
-// DINT difference prevents INT overflow; comparison is inclusive at stepLimit.
+// L04 generic raw engineering-value plausibility guard. L05 owns permission.
+// Freeze acceptedPV during any fault; count only observations near the fixed
+// reference AND consecutive candidates. No replacement/clamping of raw data.
 accepted := FALSE;
 Status := 0;
 deltaPV := 0;
+referenceDelta := 0;
+recoveryDelta := 0;
 
+// A type change cancels manual confirmation. Only a healthy type change
+// can discard the old reference automatically; faults retain it.
 IF resetBaseline THEN
-    acceptedKnown := FALSE;
+    rebaseActive := FALSE;
     recoveryCount := 0;
+    IF (NOT recovering) AND inputValid
+        AND (NOT stepEnable OR (stepLimit > 0)) AND (recoveryScans >= 2) THEN
+        acceptedKnown := FALSE;
+    END_IF;
 END_IF;
 
-IF acceptedKnown AND inputValid THEN
+IF acceptedKnown AND baselineComparable AND inputValid THEN
     deltaPV := INT_TO_DINT(x := PV_IN) - INT_TO_DINT(x := acceptedPV);
 END_IF;
 
@@ -18,37 +26,78 @@ IF NOT inputValid THEN
     Status := 1;
     recovering := TRUE;
     recoveryCount := 0;
+    rebaseActive := FALSE;
 ELSIF (stepEnable AND (stepLimit <= 0)) OR (recoveryScans < 2) THEN
     Status := 4;
     recovering := TRUE;
     recoveryCount := 0;
-ELSIF recovering THEN
-    // Count only eligible PLC observations. A new inconsistent candidate starts over.
-    IF recoveryCount = 0 THEN
-        recoveryCount := 1;
-    ELSE
-        recoveryDelta := INT_TO_DINT(x := PV_IN) - INT_TO_DINT(x := recoveryPV);
-        IF stepEnable AND ((recoveryDelta > INT_TO_DINT(x := stepLimit))
-            OR (recoveryDelta < (0 - INT_TO_DINT(x := stepLimit)))) THEN
-            recoveryCount := 1;
-        ELSIF recoveryCount < recoveryScans THEN
-            recoveryCount := recoveryCount + 1;
-        END_IF;
-    END_IF;
-    recoveryPV := PV_IN;
-    IF recoveryCount >= recoveryScans THEN
-        accepted := TRUE;
-        recovering := FALSE;
-    ELSE
-        Status := 3;
-    END_IF;
-ELSIF acceptedKnown AND stepEnable AND ((deltaPV > INT_TO_DINT(x := stepLimit))
-    OR (deltaPV < (0 - INT_TO_DINT(x := stepLimit)))) THEN
-    Status := 2;
-    recovering := TRUE;
-    recoveryCount := 0;
+    rebaseActive := FALSE;
 ELSE
-    accepted := TRUE;
+    IF manualRebase AND recovering AND (NOT resetBaseline) THEN
+        // Explicitly authorized by L05. Do NOT publish the proposed anchor.
+        rebaseActive := TRUE;
+        rebasePV := PV_IN;
+        recoveryCount := 0;
+    END_IF;
+
+    IF recovering THEN
+        IF acceptedKnown AND (NOT baselineComparable) AND (NOT rebaseActive) THEN
+            // Incompatible units/type: cannot compare with the old reference.
+            Status := 5;
+            recoveryCount := 0;
+        ELSE
+            IF rebaseActive THEN
+                referenceDelta := INT_TO_DINT(x := PV_IN) - INT_TO_DINT(x := rebasePV);
+            ELSIF acceptedKnown THEN
+                referenceDelta := deltaPV;
+            ELSE
+                // Initial fault before any valid reference: anchor the first
+                // candidate of each confirmation window, not each new scan.
+                IF recoveryCount = 0 THEN
+                    rebasePV := PV_IN;
+                END_IF;
+                referenceDelta := INT_TO_DINT(x := PV_IN) - INT_TO_DINT(x := rebasePV);
+            END_IF;
+
+            IF stepEnable AND ((referenceDelta > INT_TO_DINT(x := stepLimit))
+                OR (referenceDelta < (0 - INT_TO_DINT(x := stepLimit)))) THEN
+                Status := 2;
+                recoveryCount := 0;
+                rebaseActive := FALSE;
+            ELSE
+                IF recoveryCount = 0 THEN
+                    recoveryCount := 1;
+                ELSE
+                    recoveryDelta := INT_TO_DINT(x := PV_IN) - INT_TO_DINT(x := recoveryPV);
+                    IF stepEnable AND ((recoveryDelta > INT_TO_DINT(x := stepLimit))
+                        OR (recoveryDelta < (0 - INT_TO_DINT(x := stepLimit)))) THEN
+                        recoveryCount := 1;
+                    ELSIF recoveryCount < recoveryScans THEN
+                        recoveryCount := recoveryCount + 1;
+                    END_IF;
+                END_IF;
+                recoveryPV := PV_IN;
+                IF recoveryCount >= recoveryScans THEN
+                    accepted := TRUE;
+                    recovering := FALSE;
+                    rebaseActive := FALSE;
+                ELSE
+                    Status := 3;
+                END_IF;
+            END_IF;
+        END_IF;
+    ELSIF acceptedKnown AND (NOT baselineComparable) THEN
+        Status := 5;
+        recovering := TRUE;
+        recoveryCount := 0;
+    ELSIF acceptedKnown AND stepEnable AND ((deltaPV > INT_TO_DINT(x := stepLimit))
+        OR (deltaPV < (0 - INT_TO_DINT(x := stepLimit)))) THEN
+        Status := 2;
+        recovering := TRUE;
+        recoveryCount := 0;
+    ELSE
+        accepted := TRUE;
+    END_IF;
 END_IF;
 
 IF accepted THEN
