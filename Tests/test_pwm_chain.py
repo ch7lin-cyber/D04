@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MARKER = "//3. Output PWM - L05 assembly"
 INT_MIN, INT_MAX = -32768, 32767
 DINT_MIN, DINT_MAX = -2147483648, 2147483647
+DINT_ARRAY = re.compile(r"ARRAY\s*\[0\.\.(\d+)\]\s+OF\s+DINT")
 
 
 def rows(path):
@@ -43,6 +44,9 @@ def defaults(decls):
             result[name] = v.upper() == "TRUE"
         elif t in {"INT", "UINT", "DINT"}:
             result[name] = checked(int(v) if v else 0, t)
+        elif DINT_ARRAY.fullmatch(t):
+            assert not v, "Array initializers not supported"
+            result[name] = [0] * (int(DINT_ARRAY.fullmatch(t)[1])+1)
     return result
 
 
@@ -83,14 +87,16 @@ def expression(src, env):
         if isinstance(n, ast.BoolOp):
             return (all if isinstance(n.op, ast.And) else any)(ev(v) for v in n.values)
         if isinstance(n, ast.Call) and isinstance(n.func, ast.Name):
-            if n.func.id in ("INT_TO_DINT", "DINT_TO_INT", "UINT_TO_INT", "INT_TO_UINT"):
+            if n.func.id in ("INT_TO_DINT", "DINT_TO_INT", "UINT_TO_INT", "INT_TO_UINT", "UINT_TO_DINT", "BOOL_TO_DINT"):
                 if not n.args and len(n.keywords) == 1 and n.keywords[0].arg == "x":
                     value = ev(n.keywords[0].value)
                 elif len(n.args) == 1 and not n.keywords:
                     value = ev(n.args[0])
                 else:
                     raise AssertionError("Unsupported conversion call")
-                return checked(value, n.func.id.split("_TO_")[1])
+                source,dest=n.func.id.split("_TO_")
+                checked(value,source)
+                return checked(int(value) if source=="BOOL" else value,dest)
         raise AssertionError(f"Unsupported expression: {ast.dump(n)}")
     return ev(node)
 
@@ -157,7 +163,14 @@ class Program:
         def assign(name, value):
             if name not in self.decls:
                 raise AssertionError(f"Undeclared variable {name}")
-            env[name] = checked(value, self.decls[name]["Type"])
+            t=self.decls[name]["Type"]
+            array=DINT_ARRAY.fullmatch(t)
+            if array:
+                # Only whole-array input here is retained state supplied by the host harness.
+                assert isinstance(value,list) and len(value)==int(array[1])+1
+                env[name]=[checked(v,"DINT") for v in value]
+            else:
+                env[name] = checked(value,t)
         for k, v in values.items():
             assign(k, v)
 
@@ -168,6 +181,14 @@ class Program:
                         if cond is None or expression(cond, env):
                             execute(body)
                             break
+                    continue
+                indexed=re.fullmatch(r"(\w+)\[(\d+)\]\s*:=\s*(.+)",value,re.S)
+                if indexed:
+                    name,index,expr=indexed.groups()
+                    assert name in self.decls and DINT_ARRAY.fullmatch(self.decls[name]["Type"])
+                    index=int(index)
+                    assert 0<=index<len(env[name]), f"Array index out of bounds: {name}[{index}]"
+                    env[name][index]=checked(expression(expr,env),"DINT")
                     continue
                 m = re.fullmatch(r"(\w+)\s*:=\s*(.+)", value, re.S)
                 if m:

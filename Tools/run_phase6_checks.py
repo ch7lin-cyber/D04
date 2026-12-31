@@ -42,6 +42,7 @@ def main():
             *[f"{label} | {static[key]}" for key,label in [
                 ("csv_files","CSV files"),("local_blocks","Local CSV/ST pairs"),
                 ("global_words","Unique global words"),("main_declarations","POU declarations"),
+                ("debug_slots","End-of-scan debug slots"),
                 ("local_call_sites","Local call sites"),("local_pin_bindings","Local pin bindings")]],
             "","Local binding directions and types checked. No external declaration verification implied.","",
             "## Individual host test groups","","| Test | Result |","|---|---|"]

@@ -153,3 +153,4 @@ VAR,controlMVStatus,,UINT,0,0 normal / 1 low clip / 2 high clip
 VAR,controlMV1LimitStatus,,UINT,0,L04 heating limit status
 VAR,controlMV2LimitStatus,,UINT,0,L04 cooling limit status
 VAR,controlMVLimitsValid,,BOOL,FALSE,Both controller output ranges valid
+VAR,debugVar,,ARRAY [0..63] OF DINT,,End-of-scan diagnostic snapshot (read only)

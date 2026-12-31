@@ -15,6 +15,7 @@ class TestProjectInterfaces(unittest.TestCase):
         self.assertEqual(report["local_pin_bindings"],89)
         self.assertEqual(len(report["external_call_sites"]),7)
         self.assertEqual(report["global_words"],73)
+        self.assertEqual(report["debug_slots"],64)
 
     def test_static_audit_rejects_implicit_narrowing_and_wrong_types(self):
         decls={"wide":{"Type":"DINT"},"narrow":{"Type":"INT"},"flag":{"Type":"BOOL"}}

@@ -2,7 +2,7 @@
 
 Scope: static CSV/ST check and actual exported local ST executed using the host subset interpreter. External FBs are explicit test doubles. PLC compilation and physical I/O are **not tested**.
 
-**Host result: 75/75 PASS**
+**Host result: 78/78 PASS**
 
 ## Static interface audit
 
@@ -11,7 +11,8 @@ Check | Result
 CSV files | 13
 Local CSV/ST pairs | 11
 Unique global words | 73
-POU declarations | 147
+POU declarations | 148
+End-of-scan debug slots | 64
 Local call sites | 16
 Local pin bindings | 89
 
@@ -31,6 +32,9 @@ Local binding directions and types checked. No external declaration verification
 | `test_control_mv.TestMVLimitConfiguration.test_invalid_limits_stop_before_external_control` | PASS |
 | `test_control_mv.TestMVLimitConfiguration.test_limit_validator_edges_and_priority` | PASS |
 | `test_control_mv.TestMVNormalize.test_full_dint_domain_boundaries` | PASS |
+| `test_debug_var.TestDebugSnapshot.test_apply_snapshot_matches_new_configuration` | PASS |
+| `test_debug_var.TestDebugSnapshot.test_full_width_and_final_output_not_pre_control_request` | PASS |
+| `test_debug_var.TestDebugSnapshot.test_j_type_stop_and_recovery_after_sensor_fault` | PASS |
 | `test_do_chain.TestDOChain.test_default_logic_and_select_direct_alarm` | PASS |
 | `test_do_chain.TestDOChain.test_do0_indicator_default_policy` | PASS |
 | `test_do_chain.TestDOChain.test_full_logic_mask_range_without_signed_conversion` | PASS |

@@ -13,6 +13,8 @@ CLASSES={"VAR","VAR_INPUT","VAR_OUTPUT","VAR_IN_OUT"}
 IDENT=re.compile(r"^[A-Za-z_]\w*$")
 CONVERSIONS={"INT_TO_DINT":("INT","DINT"),"UINT_TO_INT":("UINT","INT"),
              "INT_TO_UINT":("INT","UINT"),"DINT_TO_INT":("DINT","INT")}
+ARRAY_TYPE=re.compile(r"ARRAY\s*\[0\.\.(\d+)\]\s+OF\s+DINT")
+CONVERSIONS.update({"UINT_TO_DINT":("UINT","DINT"),"BOOL_TO_DINT":("BOOL","DINT")})
 KEYWORDS={"IF","THEN","ELSIF","ELSE","END_IF","AND","OR","NOT","TRUE","FALSE",
           "DL_Corner","x",*CONVERSIONS}
 
@@ -73,6 +75,28 @@ def compatible(value, expected, decls, context, writable=False):
                 f"{context}: invalid conversion {value} -> {expected}")
 
 
+def audit_debug_snapshot(main, decls):
+    debug=main["debugVar"]
+    size=ARRAY_TYPE.fullmatch(debug["Type"])
+    require(size and int(size[1])==63, "debugVar must be DINT[0..63]")
+    require(debug["Class"]=="VAR" and not debug["Address"] and not debug["Initial Value"],
+            "debugVar must be an unaddressed local VAR")
+    body=code(ROOT/"POU_QS5_1.txt")
+    # Snapshot only after final output call; no reads or writes in control logic.
+    prefix,sep,suffix=body.partition("debugVar[0]")
+    require(sep and not re.search(r"\bdebugVar\b",prefix),"debugVar used before snapshot")
+    require(re.search(r"myPWM_Output_CH9\s*\([^;]+\);\s*$",prefix,re.S),
+            "debug snapshot must follow final CH9 mapping")
+    entries=re.findall(r"debugVar\[(\d+)\]\s*:=\s*([^;]+);",sep+suffix)
+    require([int(i) for i,_ in entries]==list(range(64)), "debugVar indices missing/duplicated")
+    require(not re.sub(r"debugVar\[\d+\]\s*:=\s*[^;]+;","",sep+suffix).strip(),
+            "debug snapshot must be final and only write array elements")
+    for index,expr in entries:
+        require(not re.search(r"\bdebugVar\b",expr), "debugVar cannot be read by snapshot")
+        compatible(expr.strip(),"DINT",decls,f"debugVar[{index}]")
+    return len(entries)
+
+
 def audit():
     globals_=read_csv(ROOT/"all_globle.csv")
     main=read_csv(ROOT/"POU_QS5_1.CSV")
@@ -105,7 +129,7 @@ def audit():
         require(st.stem in local,f"Missing CSV pair for {st.name}")
     for n,row in main.items():
         t=row["Type"]
-        require(t in PRIMITIVE or t in local or "." in t,f"Unknown POU type {t} for {n}")
+        require(t in PRIMITIVE or t in local or "." in t or (n=="debugVar" and ARRAY_TYPE.fullmatch(t)),f"Unknown POU type {t} for {n}")
     checked_calls=0; checked_pins=0; external=[]; used=set(); all_pin_names=set(); all_calls=set()
     for section,name,pins in calls_from_source():
         all_calls.add(name)
@@ -133,7 +157,8 @@ def audit():
             checked_pins+=1
         checked_calls+=1
     identifiers(code(ROOT/"POU_QS5_1.txt"),set(decls)|all_calls|all_pin_names,"POU_QS5_1.txt")
-    return {"csv_files":len(local)+2,"local_blocks":len(local),"global_words":len(addresses),
+    debug_slots=audit_debug_snapshot(main,decls)
+    return {"debug_slots":debug_slots,"csv_files":len(local)+2,"local_blocks":len(local),"global_words":len(addresses),
             "main_declarations":len(main),"local_call_sites":checked_calls,"local_pin_bindings":checked_pins,
             "external_call_sites":external,"unused_local_blocks":sorted(set(local)-used)}
 

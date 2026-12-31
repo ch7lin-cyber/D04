@@ -519,3 +519,79 @@ myPWM_Output_CH9(
     outputEnable := pwmCH1_enable,
     PWM_OUT => MV_CH9
 );
+
+// L05 debug snapshot - read-only diagnostic copy after all output mapping.
+// DINT preserves signed PV / wide MV and UINT status 65535; BOOL 0/1.
+// Stable index map: Docs/DEBUG_VAR_MAP.md. Do not use as control inputs.
+
+// Basic / sensor (0..19)
+debugVar[0] := INT_TO_DINT(x := ctlp_runStop);
+debugVar[1] := UINT_TO_DINT(x := systemMode);
+debugVar[2] := BOOL_TO_DINT(x := controlScanPermit);
+debugVar[3] := UINT_TO_DINT(x := SENSORTYPE_CH1);
+debugVar[4] := INT_TO_DINT(x := PV_CH1);
+debugVar[5] := INT_TO_DINT(x := sensorRawPV_CH1);
+debugVar[6] := INT_TO_DINT(x := ctlp_PV);
+debugVar[7] := INT_TO_DINT(x := ctlp_SV);
+debugVar[8] := INT_TO_DINT(x := MV_CH1);
+debugVar[9] := INT_TO_DINT(x := DO_PIN);
+debugVar[10] := INT_TO_DINT(x := mySensorPeakL_value);
+debugVar[11] := INT_TO_DINT(x := mySensorPeakH_value);
+debugVar[12] := UINT_TO_DINT(x := sensorRawStatus_CH1);
+debugVar[13] := UINT_TO_DINT(x := sensorLimitStatus_CH1);
+debugVar[14] := UINT_TO_DINT(x := sensorInputStatus_CH1);
+debugVar[15] := BOOL_TO_DINT(x := sensorInputValid_CH1);
+debugVar[16] := UINT_TO_DINT(x := sensorConfigStatus_CH1);
+debugVar[17] := BOOL_TO_DINT(x := sensorConfigValid_CH1);
+debugVar[18] := BOOL_TO_DINT(x := sensorFilterReady_CH1);
+debugVar[19] := BOOL_TO_DINT(x := sensorTransitionBlock_CH1);
+
+// Sensor configuration (20..31)
+debugVar[20] := UINT_TO_DINT(x := sensorConfigReqType_CH1);
+debugVar[21] := INT_TO_DINT(x := sensorConfigReqSV_CH1);
+debugVar[22] := INT_TO_DINT(x := sensorConfigReqAlarmH_CH1);
+debugVar[23] := INT_TO_DINT(x := sensorConfigReqAlarmL_CH1);
+debugVar[24] := BOOL_TO_DINT(x := sensorConfigApplyDone_CH1);
+debugVar[25] := UINT_TO_DINT(x := sensorConfigApplyStatus_CH1);
+debugVar[26] := BOOL_TO_DINT(x := sensorConfigReqValid_CH1);
+debugVar[27] := UINT_TO_DINT(x := sensorConfigMapStatus_CH1);
+debugVar[28] := INT_TO_DINT(x := sensorConfigReqRangeLow_CH1);
+debugVar[29] := INT_TO_DINT(x := sensorConfigReqRangeHigh_CH1);
+debugVar[30] := INT_TO_DINT(x := myAlarmH_value);
+debugVar[31] := INT_TO_DINT(x := myAlarmL_value);
+
+// Control / MV (32..47)
+debugVar[32] := INT_TO_DINT(x := ctlp_stage);
+debugVar[33] := INT_TO_DINT(x := AT_ok);
+debugVar[34] := INT_TO_DINT(x := re_At);
+debugVar[35] := INT_TO_DINT(x := ctlp_PIDh_PB);
+debugVar[36] := INT_TO_DINT(x := ctlp_PIDh_TI);
+debugVar[37] := INT_TO_DINT(x := ctlp_PIDh_TD);
+debugVar[38] := INT_TO_DINT(x := ctlp_FF_MV);
+debugVar[39] := controlMV1Wide;
+debugVar[40] := INT_TO_DINT(x := ctlp_MV1);
+debugVar[41] := INT_TO_DINT(x := ctlp_MV2);
+debugVar[42] := UINT_TO_DINT(x := controlMVStatus);
+debugVar[43] := BOOL_TO_DINT(x := controlMVLimitsValid);
+debugVar[44] := INT_TO_DINT(x := ctlp_MV1_H);
+debugVar[45] := INT_TO_DINT(x := ctlp_MV1_L);
+debugVar[46] := UINT_TO_DINT(x := controlMV1LimitStatus);
+debugVar[47] := UINT_TO_DINT(x := controlMV2LimitStatus);
+
+// PWM / alarm / DO (48..63)
+debugVar[48] := INT_TO_DINT(x := pwmCH1_request);
+debugVar[49] := UINT_TO_DINT(x := pwmCH1_status);
+debugVar[50] := BOOL_TO_DINT(x := pwmCH1_enable);
+debugVar[51] := INT_TO_DINT(x := pwmCH2_request);
+debugVar[52] := UINT_TO_DINT(x := pwmCH2_status);
+debugVar[53] := BOOL_TO_DINT(x := pwmCH2_enable);
+debugVar[54] := INT_TO_DINT(x := MV_CH2);
+debugVar[55] := INT_TO_DINT(x := MV_CH9);
+debugVar[56] := INT_TO_DINT(x := ctlp_MV_fan);
+debugVar[57] := INT_TO_DINT(x := ctlp_DO);
+debugVar[58] := UINT_TO_DINT(x := mylogic1_result);
+debugVar[59] := BOOL_TO_DINT(x := alarmResultValid);
+debugVar[60] := BOOL_TO_DINT(x := logicResultValid);
+debugVar[61] := INT_TO_DINT(x := doRequest);
+debugVar[62] := UINT_TO_DINT(x := doDecisionReason);
+debugVar[63] := UINT_TO_DINT(x := doOutputStatus);
